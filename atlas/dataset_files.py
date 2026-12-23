@@ -22,12 +22,12 @@ txt=f'''# Region maps for the sections of MR243
 - {s('`*_seg-CHARMSARM_dseg.ome.zarr`: borders from the atlases CHARM and SARM.','how the dataset is built','atlas/publish.py')}
 - {s('`*_seg-HOMBA_dseg.ome.zarr`: names, numbers and colors from HOMBA, the ontology of BICAN.','how the dataset is built','atlas/publish_write.py')} {s('Caudate and putamen have the borders of the HOMBA map; the other regions have the borders of CHARM and SARM.','how the dataset is built','atlas/publish.py, column border_source of seg-HOMBA_dseg.tsv')}
 - {s('In each of them, `labels/regions` holds the regions and `labels/side` the left (1) and right (2) half of the brain.','how the dataset is built','atlas/publish_write.py')}
-- {s('`*_from-image_to-LINCtemplate_mode-points_xfm.nii.gz`: for points of the image, the matching point in the LINC macaque template, in mm.','how the dataset is built','atlas/publish_write.py')}
+- {s('`*_from-image_to-LINCtemplate_mode-points_xfm.nii.gz`: for points of the image, the matching point in the LINC macaque template, in mm.','how the dataset is built','atlas/publish_write.py')} {s('It is a map of points, not an affine transform, and it is empty where no region is assigned, so the metadata of the images do not have it.','how the dataset is built','atlas/publish.py; bids/to_v06.py')}
 - {s('`*_desc-area_stats.tsv`: area of each region.','how the dataset is built','atlas/publish_write.py')}
 - {s('`seg-CHARMSARM_dseg.tsv` and `seg-HOMBA_dseg.tsv`: number, name, color, HOMBA and UBERON id, and test result of each region.','how the dataset is built','atlas/publish_write.py')}
 - {s('`stack.tsv`: position of each section and quality of its fit, one line for each piece of a section.','how the dataset is built','atlas/publish_write.py')} {s('`stack.json` explains the columns.','how the dataset is built','atlas/dataset_files.py')}
 
-{s('One label pixel covers 32 x 32 image pixels, about 14 µm.','calculated','32 x 0.438748 µm')} {s('The labels lie on the image as it is stored.','how the dataset is built','atlas/publish.py')}
+{s('One label pixel covers 32 x 32 image pixels, about 14 µm.','calculated','32 x 0.438748 µm')} {s('The labels lie on the image as it is stored.','how the dataset is built','atlas/publish.py')} {s('Where a bright-field image holds a transform to its dark-field image, its region maps hold the same one, so both open in the same place.','how the dataset is built','bids/to_v06.py')}
 
 ## What the values mean
 
@@ -68,7 +68,7 @@ txt+=f'''
 {s('Rules, scripts and versions: https://github.com/sensein/dandi-001762, folder atlas.','how the dataset is built','repository')}
 '''
 open(OUT+'/README.md','w').write(txt); open(OUT+'/.bidsignore','w').write('*_dseg.ome.zarr\n*_dseg.json\n*_dseg.tsv\n*_stats.tsv\n*_xfm.nii.gz\n*_xfm.json\nstack.tsv\nstack.json\n')
-json.dump(dict(Name='Region maps for the sections of MR243',BIDSVersion='1.11.2',DatasetType='derivative',License='CC-BY-4.0',GeneratedBy=[dict(Name='atlas',Version='0.1.0',Description='Atlas regions carried onto the sections by automatic registration, not checked by a person.',CodeURL='https://github.com/sensein/dandi-001762')],SourceDatasets=[dict(URL='../../rawbids/'),dict(URL='https://dandiarchive.org/dandiset/001372/draft'),dict(URL='https://github.com/templateflow/tpl-NMT31Sym'),dict(URL='https://allen-atlas-assets.s3.us-west-2.amazonaws.com')]),open(OUT+'/dataset_description.json','w'),indent=1)
+json.dump(dict(Name='Region maps for the sections of MR243',BIDSVersion='1.11.2',DatasetType='derivative',License='CC-BY-4.0',GeneratedBy=[dict(Name='atlas',Version='0.2.0',Description='Atlas regions carried onto the sections by automatic registration, not checked by a person.',CodeURL='https://github.com/sensein/dandi-001762')],SourceDatasets=[dict(URL='../../rawbids/'),dict(URL='https://dandiarchive.org/dandiset/001372/draft'),dict(URL='https://github.com/templateflow/tpl-NMT31Sym'),dict(URL='https://allen-atlas-assets.s3.us-west-2.amazonaws.com')]),open(OUT+'/dataset_description.json','w'),indent=1)
 D=lambda t,**k:dict(Description=t,**k)
 J=dict(slide=D('Old name of the image file.'),filename=D('Image, relative to the folder rawbids.'),
  piece=D('Part of the section that was placed.',Levels=dict(whole='whole section',left='left hemisphere (left and right are inferred, see README.md)',right='right hemisphere',hindbrain='cerebellum and brainstem')),

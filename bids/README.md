@@ -13,6 +13,22 @@ python make_bids.py OUT --part bfdf=$STACK_DIR/bfdf/out/bids --part atlas=$STACK
 - `--partial` takes only the slides that are converted. `--stubs` makes all 253 names with empty stores, to check names and tables. **Never upload a study made with `--stubs`.**
 - The build stops if a slide is missing, or if its size, pixel size, checksum of the source or JPEG XL setting is not the expected one.
 
+## OME-Zarr 0.6
+
+The stores of `convert/` have OME-Zarr 0.5 metadata. `to_v06.py` makes a second study folder with 0.6 metadata: new `zarr.json` files for the groups, hard links for everything else. No pixel is read or written.
+
+```bash
+python to_v06.py OUT OUT06                   # --text FOLDER replaces README files and other texts
+python check_study.py OUT06 names.tsv CHECKS06
+pip install numpy jsonschema referencing
+python check_v06.py OUT OUT06 ngff-spec/schemas --lists CHECKS CHECKS06      # schemas: github.com/ome/ngff-spec, tag 0.6
+```
+
+- Every image has the coordinate system `physical`, in micrometers, as before.
+- **100 bright-field images also hold the affine transform to their dark-field image.** They open in the position of the dark-field image if the viewer uses the transform. Their region maps hold the same transform.
+- Some readers ignore it and show the image as it was scanned: napari-ome-zarr 0.11.0 and `Reader` of ome-zarr 0.21.0. ome-zarr-models 1.9.1 and `OMEZarrMultiscale` of ome-zarr give the transform, but do not apply it.
+- Do not edit a file in OUT06 in place. It would change OUT too.
+
 ## Check before an upload
 
 ```bash
@@ -69,6 +85,25 @@ python upload.py OUT CHECKS --go             # everything; --until first stops a
 ```
 
 `CHECKS` is a folder with `sha256sums.txt` (every file) and `zarr_checksums.tsv` (path, dandi_zarr_checksum, files, bytes for each OME-Zarr), made by `check_study.py`. Make them again after each build. Use the environment of "Check before an upload", with `pip install fsspec aiohttp`. As a batch job, 8 cores and 16 GB are enough. Remove `dandiset.yaml` from the study only after the upload.
+
+### New version of a dandiset that is already there
+
+`upload.py` sends only what is new or different. Inside an OME-Zarr, `dandi` compares the MD5 of every file and leaves equal files alone. Look first at what would change:
+
+```bash
+python changes.py OUT06 changes.tsv --before OUT --page CHECKS/page/dandiset_metadata_proposed.json
+```
+
+`OUT` is the study of the last upload. The script sends nothing. It stops with an error if a pixel file would change, if a file would be deleted, or if somebody else changed a file or the page. Run it again right before the upload.
+
+**The way back.** Keep the old files that `changes.tsv` lists:
+
+```bash
+tail -n +2 changes.tsv | cut -f3 | tar -czf metadata_old.tar.gz -C OUT -T -
+tar --unlink-first -xzf metadata_old.tar.gz -C OUT06          # makes the old study again; --unlink-first because of the hard links
+```
+
+`upload.py` then sends the old metadata of the OME-Zarr. The single files are older than those on DANDI, so `refresh` skips them. Send them with `dandi upload --existing overwrite FILES`.
 
 ## DANDI page
 

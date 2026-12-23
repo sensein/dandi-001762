@@ -1,6 +1,6 @@
 # JPEG 2000 to OME-Zarr with JPEG XL
 
-`slide.py` turns one `.jp2` file into one OME-Zarr 0.5 store and checks the result.
+`slide.py` turns one `.jp2` file into one OME-Zarr 0.5 store and checks the result. `bids/to_v06.py` changes the metadata of the finished study to 0.6.
 
 | Setting | Value |
 |---|---|

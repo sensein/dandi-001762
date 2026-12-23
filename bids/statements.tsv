@@ -3,7 +3,7 @@ README.md	Present content: Nissl and tracer sections of one rhesus macaque, MR24
 README.md	`rawbids/`: the images.	how the dataset is built	bids/make_bids.py
 README.md	**Start with its README**: names, limits of the data, and how to open the files.	how the dataset is built	rawbids/README.md
 README.md	`derivatives/stack/`: a table with the best known order and position of the sections.	how the dataset is built	derivatives/stack/stack.tsv
-README.md	The scripts are at https://github.com/sensein/dandi-001762, version 0.1.0.	how the dataset is built	Needs before the upload: repository public and tag v0.1.0
+README.md	The scripts are at https://github.com/sensein/dandi-001762, version 0.2.0.	how the dataset is built	Needs before the upload: repository public and tag v0.2.0
 README.md	`derivatives/bfdf/`: transforms that bring bright field and dark field of the same section into register.	our measurement	bfdf/ in this repository. Shown only when this part is included
 README.md	They were computed from the images.	our measurement	bfdf/ in this repository
 README.md	`derivatives/atlas/`: maps of a few brain regions, for most of the sections.	our measurement	11 regions in seg-CHARMSARM_dseg.tsv, 10 in seg-HOMBA_dseg.tsv, 205 of 253 images; atlas/ in this repository. Shown only when this part is included
@@ -56,7 +56,7 @@ rawbids/README.md	Level 0 is full resolution, and each next level is half as lar
 rawbids/README.md	The axes are color (red, green, blue), y and x.	how the dataset is built	convert/slide.py
 rawbids/README.md	Tested with zarr 3.4.2 and imagecodecs 2026.11.11.	our measurement	The example of the README was run as it stands
 rawbids/README.md	Each image was converted from one JPEG 2000 file.	how the dataset is built	convert/slide.py
-rawbids/README.md	The scripts are at https://github.com/sensein/dandi-001762, version 0.1.0.	how the dataset is built	Needs before the upload: repository public and tag v0.1.0
+rawbids/README.md	The scripts are at https://github.com/sensein/dandi-001762, version 0.2.0.	how the dataset is built	Needs before the upload: repository public and tag v0.2.0
 derivatives/stack/README.md	`stack.tsv` has one line per image: section, stain, order and position along the cutting direction.	how the dataset is built	bids/make_bids.py, stack()
 derivatives/stack/README.md	`stack.json` explains the columns.	how the dataset is built	bids/make_bids.py
 derivatives/stack/README.md	The positions come from an automatic registration of the sections to a macaque template.	our measurement	atlas/ in this repository
@@ -132,7 +132,6 @@ derivatives/atlas/README.md	The files of the Allen Institute state CC BY 4.0; th
 derivatives/atlas/README.md	Rules, scripts and versions: https://github.com/sensein/dandi-001762, folder atlas.	how the dataset is built	repository
 derivatives/bfdf/README.md	The tracer sections were scanned twice, in bright field and in dark field.	file metadata	info/images.tsv: two series with separate scan files
 derivatives/bfdf/README.md	Each file here holds the transform that brings the two images of the same tissue together.	how the dataset is built	bfdf/bids.py
-derivatives/bfdf/README.md	The images themselves are not changed.	how the dataset is built	bfdf/: the scripts only read the images
 derivatives/bfdf/README.md	Section 13 and the loose pieces of sections 73 and 74 have several bright-field images for one dark-field image.	file metadata	file names; bfdf/coarse.py finds the dark-field image of each piece
 derivatives/bfdf/README.md	Section 24 has two bright-field scans.	our measurement	bfdf/coarse.py: the file named 23 fits dark field 24 (peak 0.58) and not dark field 23 (0.11)
 derivatives/bfdf/README.md	Section 29 has no dark-field image, and section 23 has no bright-field image.	file metadata	info/images.tsv, and the line above
@@ -144,8 +143,6 @@ derivatives/bfdf/README.md	One transform per slide cannot remove it.	our measure
 derivatives/bfdf/README.md	`AffineMicrometer` and `AffinePixel` go from bright field to dark field, `InverseAffine...` go back.	how the dataset is built	bfdf/bids.py, forms()
 derivatives/bfdf/README.md	`Direction` and `PixelCenter` say exactly how.	how the dataset is built	bfdf/bids.py
 derivatives/bfdf/README.md	`NeuroglancerMatrixDarkFieldSource` is the `matrix` of the source transform (axes c, y, x) that shows the dark-field image on the bright-field image, with the bright-field pixel size as `outputDimensions`.	our measurement	tested with single marked pixels in Neuroglancer
-derivatives/bfdf/README.md	`OMEZarr06Affine` is the matrix (axes c, y, x, micrometers) for a scene of OME-Zarr 0.6.	specification	OME-Zarr 0.6, transformations of type affine
-derivatives/bfdf/README.md	The images are OME-Zarr 0.5, which cannot hold such a transform.	specification	OME-Zarr 0.5: only scale and translation
 derivatives/bfdf/README.md	101 transform files, one for each bright-field image that has a dark-field image.	count	101 pairs in bfdf/out/fit.json: 102 bright-field images less section 29
 derivatives/bfdf/README.md	`transforms.tsv` lists it for every pair, with a word for the quality.	how the dataset is built	bfdf/bids.py
 derivatives/bfdf/README.md	In the typical good pair, half of these places are within 1.4 pixels (0.6 um).	our measurement	bfdf/fit.py: median over the good pairs of the median error
@@ -166,3 +163,33 @@ derivatives/bfdf/README.md	In the right half of the image, a strip along the mid
 derivatives/bfdf/README.md	**Section 16:** the dark-field scan has a fault.	our measurement	the seam is in the dark-field pixels at x = 50790 to 76741 (rows 11905 to 11871); the bright field has none
 derivatives/bfdf/README.md	The block at the top right is displaced by 116 pixels (51 um), and the transform does not hold there.	our measurement	83 windows in the block: shift 2.3, 115.9 px; bfdf/fit.py
 derivatives/bfdf/README.md	`ScanFault` in the file gives the area.	how the dataset is built	bfdf/bids.py
+README.md	The images hold the main transform too.	how the dataset is built	bids/to_v06.py
+rawbids/README.md	The files are OME-Zarr 0.6.	how the dataset is built	bids/to_v06.py
+rawbids/README.md	**100 bright-field images open in the position of their dark-field image**, if the viewer uses the transform in the metadata.	our measurement	100 files with OMEZarr06Affine; Neuroglancer commit 7785746 (21 December 2026), its own parser on all images and pictures of 3 pairs
+rawbids/README.md	The two images then lie on top of each other.	our measurement	pictures of 3 pairs in Neuroglancer; error: derivatives/bfdf/transforms.tsv
+rawbids/README.md	The code of Neuroglancer of December 2026 does this, but the public Neuroglancer can't read the pixels yet.	our measurement	commit 7785746, with copies of the pixels as zstd, because it cannot read JPEG XL
+rawbids/README.md	These programs ignore the transform without a message, so there the two images do not lie on top of each other: napari with napari-ome-zarr 0.11.0, and `Reader` of ome-zarr 0.21.0 for Python.	our measurement	23 December 2026: files of section 1 opened with these versions
+rawbids/README.md	The Python packages ome-zarr-models 1.9.1 and ome-zarr 0.21.0 (`OMEZarrMultiscale`) give you the transform, but do not apply it.	our measurement	23 December 2026: files of section 1 opened with these versions
+rawbids/README.md	With zarr alone, as in the example above, you get the stored pixels.	our measurement	23 December 2026: files of section 1 opened with these versions; zarr 3.4.2
+rawbids/README.md	In the `zarr.json` of each image:	how the dataset is built	bids/to_v06.py
+rawbids/README.md	`physical`, in every image: pixel number times pixel size, in micrometers.	how the dataset is built	bids/to_v06.py
+rawbids/README.md	The center of the first pixel is (0, 0).	how the dataset is built	bids/check_v06.py, 106,760 points
+rawbids/README.md	A second system in these 100 bright-field images has the name of the dark-field image, for example `sub-MR243_sample-c19s01_stain-FS_DF`.	how the dataset is built	bids/to_v06.py
+rawbids/README.md	An affine transform goes from `physical` to it.	how the dataset is built	bids/to_v06.py; checked by bids/check_v06.py
+rawbids/README.md	The dark-field image has a system with the same name.	how the dataset is built	bids/to_v06.py
+rawbids/README.md	There it is equal to `physical`.	how the dataset is built	bids/to_v06.py
+rawbids/README.md	The transforms were computed from the images, and no person checked them.	how the dataset is built	bfdf/README.md
+rawbids/README.md	**Read `derivatives/bfdf/README.md` of the study before you use them at full zoom.**	advice	follows from the next sentences
+rawbids/README.md	It gives the error of each pair and separate transforms for the two halves of the tissue.	how the dataset is built	bfdf/bids.py
+rawbids/README.md	In c19s16 the transform does not hold at the scan fault. c19s53 has a transform for its left half only, so its image holds none. c19s29 has no dark-field image	our measurement	bfdf/fit.py, FAULT; bids/to_v06.py, links(); List of the 253 files
+rawbids/README.md	The sections are not aligned with each other.	how the dataset is built	derivatives/stack has positions only
+rawbids/README.md	`derivatives/stack/` gives only their order and position.	how the dataset is built	bids/make_bids.py, stack()
+derivatives/bfdf/README.md	The pixels of the images are not changed.	how the dataset is built	bids/check_v06.py compares SHA-256
+derivatives/bfdf/README.md	It was made for the files of version 0.1.0.	how the dataset is built	bfdf/bids.py
+derivatives/bfdf/README.md	Neuroglancer now takes the transform from the metadata of the bright-field image, so do not use this matrix as well.	our measurement	Neuroglancer commit 7785746
+derivatives/bfdf/README.md	`OMEZarr06Affine` is the matrix (axes c, y, x, micrometers) that is also in the metadata of the bright-field image and, for the axes y and x, of its region maps.	how the dataset is built	bids/to_v06.py; checked by bids/check_v06.py
+derivatives/bfdf/README.md	The images hold one transform for the whole slide.	how the dataset is built	bids/to_v06.py
+derivatives/bfdf/README.md	Only this folder has the errors and quality words, the transforms of the two halves (`Parts`), the area of the scan fault in section 16, and the transform of section 53, which holds for the left half only.	how the dataset is built	bids/to_v06.py
+derivatives/bfdf/README.md	For work at full zoom use `Parts` where it exists.	advice	transforms.tsv: smaller errors with the transform of each half
+derivatives/atlas/README.md	It is a map of points, not an affine transform, and it is empty where no region is assigned, so the metadata of the images do not have it.	how the dataset is built	atlas/publish.py; bids/to_v06.py
+derivatives/atlas/README.md	Where a bright-field image holds a transform to its dark-field image, its region maps hold the same one, so both open in the same place.	how the dataset is built	bids/to_v06.py
