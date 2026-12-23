@@ -11,9 +11,11 @@ The environment variable STACK_DIR names the folder with info/ (tables), omezarr
 """
 import argparse, collections, csv, datetime, json, os, re, shutil
 ROOT = os.path.abspath(os.environ['STACK_DIR'])
-BIDS = '1.11.2'; SUB = 'sub-MR243'; DATE = '2026-12-23'; VERSION = '0.2.0'; REPO = 'https://github.com/sensein/dandi-001762'; TABLES = ROOT + '/info'
+BIDS = '1.11.2'; SUB = 'sub-MR243'; DATE = '2026-12-23'; VERSION = '0.2.1'; REPO = 'https://github.com/sensein/dandi-001762'; TABLES = ROOT + '/info'
 AUTHORS = ['Marina Rita Celestine', 'Satrajit Ghosh', 'Kabilar Gunalan', 'Suzanne Haber', 'Julia Lehman', 'Chiara Maffei']      # by last name
 CHANGES = f'''{VERSION} {DATE}
+  - All pixels of one level of an image are now in one file (before: one file for each 8192 x 8192 pixels). The compressed pixels did not change.
+0.2.0 2026-12-23
   - The metadata of all OME-Zarr files are now version 0.6 (before: 0.5). The pixels did not change.
   - 100 bright-field images, and their region maps, now hold the transform to the dark-field image of the same tissue. Viewers that use it open them in the position of the dark-field image.
 0.1.0 2026-12-22
@@ -191,7 +193,7 @@ Then, in the folder that holds `rawbids`, with Python 3.12 or later and `pip ins
 
 ```python{READ}```
 
-The files are OME-Zarr 0.6. Level 0 is full resolution, and each next level is half as large. The axes are color (red, green, blue), y and x. Tested with zarr 3.4.2 and imagecodecs 2026.11.11.
+The files are OME-Zarr 0.6. Level 0 is full resolution, and each next level is half as large. Each level is one file of compressed parts of 512 x 512 pixels, with an index at its start. A program reads the index and then only the parts that it needs. The largest file has 1.8 GB. The axes are color (red, green, blue), y and x. Tested with zarr 3.4.2 and imagecodecs 2026.11.11.
 
 ## Coordinate systems and transforms
 

@@ -29,6 +29,20 @@ python check_v06.py OUT OUT06 ngff-spec/schemas --lists CHECKS CHECKS06      # s
 - Some readers ignore it and show the image as it was scanned: napari-ome-zarr 0.11.0 and `Reader` of ome-zarr 0.21.0. ome-zarr-models 1.9.1 and `OMEZarrMultiscale` of ome-zarr give the transform, but do not apply it.
 - Do not edit a file in OUT06 in place. It would change OUT too.
 
+## One file for each level
+
+`repack.py` puts all compressed chunks of a level into one shard, so an image has one pixel file for each level. No pixel is decoded, and every chunk keeps its bytes. The largest file has 1.8 GB; S3 takes up to 5 GB in one upload.
+
+```bash
+python repack.py OUT06 PACKED                # --text FOLDER replaces README files and other texts
+python repack.py OUT06 PACKED --check        # SHA-256 of every chunk, in both folders
+python check_study.py PACKED names.tsv CHECKS_PACKED --packed
+```
+
+- A viewer reads the index of a level once, by a range request: 16 bytes for each chunk, 810 KB for level 0 of the largest image.
+- The region maps have one shard for each level already.
+- PACKED has hard links to OUT06, so do not edit a file there.
+
 ## Check before an upload
 
 ```bash
@@ -96,7 +110,9 @@ python changes.py OUT06 changes.tsv --before OUT --page CHECKS/page/dandiset_met
 
 `OUT` is the study of the last upload. The script sends nothing. It stops with an error if a pixel file would change, if a file would be deleted, or if somebody else changed a file or the page. Run it again right before the upload.
 
-**The way back.** Keep the old files that `changes.tsv` lists:
+If the shards change too, use `changes.py ... --packed` and `upload.py PACKED CHECKS_PACKED --before OUT06 --go`. `replace.py` then sends each level in this order: new shards, first shard, `zarr.json`. Old shards are deleted at the end. A level is broken only between its first shard and its `zarr.json`. `--one IMAGE` does this for one image and stops. A page that was open before must be loaded again.
+
+**The way back.** Shards: `replace.py OUT06 PACKED CHECKS06 --go`, then `upload.py` with OUT06. Metadata only: keep the old files that `changes.tsv` lists:
 
 ```bash
 tail -n +2 changes.tsv | cut -f3 | tar -czf metadata_old.tar.gz -C OUT -T -

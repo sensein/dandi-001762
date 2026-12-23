@@ -6,7 +6,7 @@
 |---|---|
 | Codec | JPEG XL, effort 7, all levels |
 | Distance | 0.55 bright field; 0.35 dark field; 0.3 for the 7 files that are lossless in JPEG 2000 |
-| Chunks, shards | 512 x 512, 8192 x 8192, three colors together |
+| Chunks, shards | 512 x 512, 8192 x 8192, three colors together. `bids/repack.py` puts all chunks of a level into one shard for the upload |
 | Levels | the wavelet levels of the JPEG 2000 file, down to 512 pixels or less |
 
 ## Run
