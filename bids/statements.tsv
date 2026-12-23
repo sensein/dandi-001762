@@ -3,7 +3,7 @@ README.md	Present content: Nissl and tracer sections of one rhesus macaque, MR24
 README.md	`rawbids/`: the images.	how the dataset is built	bids/make_bids.py
 README.md	**Start with its README**: names, limits of the data, and how to open the files.	how the dataset is built	rawbids/README.md
 README.md	`derivatives/stack/`: a table with the best known order and position of the sections.	how the dataset is built	derivatives/stack/stack.tsv
-README.md	The scripts are at https://github.com/sensein/dandi-001762, version 0.2.0.	how the dataset is built	Needs before the upload: repository public and tag v0.2.0
+README.md	The scripts are at https://github.com/sensein/dandi-001762, version 0.2.1.	how the dataset is built	Needs before the upload: repository public and tag v0.2.1
 README.md	`derivatives/bfdf/`: transforms that bring bright field and dark field of the same section into register.	our measurement	bfdf/ in this repository. Shown only when this part is included
 README.md	They were computed from the images.	our measurement	bfdf/ in this repository
 README.md	`derivatives/atlas/`: maps of a few brain regions, for most of the sections.	our measurement	11 regions in seg-CHARMSARM_dseg.tsv, 10 in seg-HOMBA_dseg.tsv, 205 of 253 images; atlas/ in this repository. Shown only when this part is included
@@ -56,7 +56,7 @@ rawbids/README.md	Level 0 is full resolution, and each next level is half as lar
 rawbids/README.md	The axes are color (red, green, blue), y and x.	how the dataset is built	convert/slide.py
 rawbids/README.md	Tested with zarr 3.4.2 and imagecodecs 2026.11.11.	our measurement	The example of the README was run as it stands
 rawbids/README.md	Each image was converted from one JPEG 2000 file.	how the dataset is built	convert/slide.py
-rawbids/README.md	The scripts are at https://github.com/sensein/dandi-001762, version 0.2.0.	how the dataset is built	Needs before the upload: repository public and tag v0.2.0
+rawbids/README.md	The scripts are at https://github.com/sensein/dandi-001762, version 0.2.1.	how the dataset is built	Needs before the upload: repository public and tag v0.2.1
 derivatives/stack/README.md	`stack.tsv` has one line per image: section, stain, order and position along the cutting direction.	how the dataset is built	bids/make_bids.py, stack()
 derivatives/stack/README.md	`stack.json` explains the columns.	how the dataset is built	bids/make_bids.py
 derivatives/stack/README.md	The positions come from an automatic registration of the sections to a macaque template.	our measurement	atlas/ in this repository
@@ -193,3 +193,6 @@ derivatives/bfdf/README.md	Only this folder has the errors and quality words, th
 derivatives/bfdf/README.md	For work at full zoom use `Parts` where it exists.	advice	transforms.tsv: smaller errors with the transform of each half
 derivatives/atlas/README.md	It is a map of points, not an affine transform, and it is empty where no region is assigned, so the metadata of the images do not have it.	how the dataset is built	atlas/publish.py; bids/to_v06.py
 derivatives/atlas/README.md	Where a bright-field image holds a transform to its dark-field image, its region maps hold the same one, so both open in the same place.	how the dataset is built	bids/to_v06.py
+rawbids/README.md	Each level is one file of compressed parts of 512 x 512 pixels, with an index at its start.	how the dataset is built	bids/repack.py
+rawbids/README.md	A program reads the index and then only the parts that it needs.	our measurement	zarr 3.4.2, Neuroglancer and allineate: range requests counted on three slides
+rawbids/README.md	The largest file has 1.8 GB.	file metadata	level 0 of c09s37: 1,831,211,311 bytes

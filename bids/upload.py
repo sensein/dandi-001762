@@ -3,19 +3,21 @@
     upload.py STUDY CHECKS            only checks that everything is ready, and shows the plan; sends nothing
     upload.py STUDY CHECKS --go       does all steps
     --until STEP                      stops after this step
+    --before OLD                      new version with other shards: replace.py puts them in place of those of OLD, the study uploaded before (step shards)
+    --one IMAGE                       with --before: only this OME-Zarr, then stop; nothing else is sent
 
-Steps: ready, people, small, first, rest, compare, page (see README.md).
+Steps: ready, people, small, shards (only with --before), first, rest, compare, page (see README.md).
 The dandiset is open: every file is public as soon as it is there.
 
 Environment variables, set by the person who runs it:
     CONTACT_EMAIL       address of the contact person
     DANDI_TOKEN_FILE    file that holds the DANDI token and nothing else; it is read when needed and never printed
 """
-import argparse, json, os, subprocess, sys, time, urllib.error, urllib.request
+import argparse, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 import remote
 from make_bids import REPO, SUB, VERSION
 
-STEPS = ['ready', 'people', 'small', 'first', 'rest', 'compare', 'page']; HERE = os.path.dirname(os.path.abspath(__file__))
+STEPS = ['ready', 'people', 'small', 'shards', 'first', 'rest', 'compare', 'page']; HERE = os.path.dirname(os.path.abspath(__file__))
 FIRST = f'rawbids/{SUB}/micr/{SUB}_sample-c19s12_stain-FS_BF.ome.zarr'      # the image of the README example
 JOBS = '4:6'                                                                  # items at a time : files of one image at a time
 
@@ -64,6 +66,11 @@ def first_image(a):
     print('The image opens from DANDI and has the same pixels.')
 
 
+def shards(a, only='', path=None):
+    run(sys.executable, HERE + '/replace.py', a.study, a.before, a.checks, '--only', only, '--go', *(['--at-a-time', '1'] if path else []))
+    if path: send(a.study, [path])
+
+
 def compare(a, minutes=120):
     t = time.time()
     while True:                                                                # DANDI works out the checksums some time after the upload
@@ -74,14 +81,17 @@ def compare(a, minutes=120):
 
 
 if __name__ == '__main__':
-    A = argparse.ArgumentParser(); A.add_argument('study'); A.add_argument('checks'); A.add_argument('--go', action='store_true'); A.add_argument('--until', choices=STEPS, default='page'); a = A.parse_args(); a.study, a.checks = map(os.path.abspath, (a.study, a.checks))
+    A = argparse.ArgumentParser(); A.add_argument('study'); A.add_argument('checks'); A.add_argument('--go', action='store_true'); A.add_argument('--before'); A.add_argument('--one'); A.add_argument('--until', choices=STEPS, default='page'); a = A.parse_args(); a.study, a.checks = map(os.path.abspath, (a.study, a.checks))
     E = remote.expected(a.study, a.checks); ok = ready(a)
-    if not a.go: print('Plan: ' + ', '.join(STEPS[:STEPS.index(a.until) + 1]) + '. Nothing sent.'); sys.exit()
+    if not a.before: STEPS.remove('shards')
+    if a.one and (not a.before or a.one not in E): sys.exit('--one needs --before and the path of an OME-Zarr.')
+    if not a.go: print('Plan: ' + (a.one or ', '.join(STEPS[:STEPS.index(a.until) + 1])) + '. Nothing sent.'); sys.exit()
     if not ok: sys.exit('Nothing sent.')
     y = a.study + '/dandiset.yaml'; out = a.checks + '/page'
     if not os.path.exists(y): open(y, 'w').write(f'identifier: DANDI:{remote.ID}\n')
+    if a.one: shards(a, f'^{re.escape(a.one)}$', a.one); ok = remote.assets()[a.one][:2] == E[a.one]; print(f'{a.one}: size and checksum on DANDI are ' + ('right.' if ok else 'not right, or not ready yet.')); sys.exit(not ok)
     meta = [sys.executable, HERE + '/dandi_metadata.py']
-    do = dict(ready=lambda: None, people=lambda: run(*meta, '--people-only', out, '--apply'), small=lambda: send(a.study, small(a.study)), first=lambda: first_image(a), rest=lambda: send(a.study, ['rawbids', 'derivatives']),
+    do = dict(ready=lambda: None, people=lambda: run(*meta, '--people-only', out, '--apply'), small=lambda: send(a.study, small(a.study)), shards=lambda: shards(a), first=lambda: first_image(a), rest=lambda: send(a.study, ['rawbids', 'derivatives']),
               compare=lambda: compare(a), page=lambda: run(*meta, a.study, out, '--checks', a.checks, '--apply'))
     for s in STEPS[:STEPS.index(a.until) + 1]: print(f'== {s} {time.strftime("%F %T")}', flush=True); do[s]()
     print('Done.')

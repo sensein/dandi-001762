@@ -1,7 +1,8 @@
 """Checks a finished study and writes its checksum lists. Every file is read once, so use many cores.
 
-    check_study.py STUDY NAMES CHECKS [--private FILE]
+    check_study.py STUDY NAMES CHECKS [--private FILE] [--packed]
     NAMES    table of make_bids.py --names; CHECKS  output folder; FILE  more regular expressions, one per line, that must not be found
+    --packed  the study was written by repack.py: its shards are not those of the conversion, so repack.py --check compares them
 
 Opens every image and region map (needs the package in convert/codec), compares shape, pixel size and the SHA-256 of the conversion check in $STACK_DIR/omezarr/checks,
 looks for paths and e-mail addresses, and writes sha256sums.txt and zarr_checksums.tsv.
@@ -40,7 +41,7 @@ def regions(a):
 
 
 if __name__ == '__main__':
-    A = argparse.ArgumentParser(); A.add_argument('study'); A.add_argument('names'); A.add_argument('checks'); A.add_argument('--private'); A.add_argument('--tables', default=TABLES); a = A.parse_args(); S = os.path.abspath(a.study); os.makedirs(a.checks, exist_ok=True)
+    A = argparse.ArgumentParser(); A.add_argument('study'); A.add_argument('names'); A.add_argument('checks'); A.add_argument('--private'); A.add_argument('--packed', action='store_true'); A.add_argument('--tables', default=TABLES); a = A.parse_args(); S = os.path.abspath(a.study); os.makedirs(a.checks, exist_ok=True)
     rd = lambda p: list(csv.DictReader(open(p), delimiter='\t')); N = rd(a.names); I = {r['path']: r for r in rd(a.tables + '/images.tsv')}; more = [l.strip().encode() for l in open(a.private) if l.strip()] if a.private else []; bad = 0
     def say(what, wrong):
         global bad; wrong = list(wrong); bad += len(wrong); print(f'{what}: {len(wrong)} problems', *wrong[:5], flush=True)
@@ -51,10 +52,10 @@ if __name__ == '__main__':
         L = list(ex.map(regions, [(S, p) for p in glob.glob(f'{S}/derivatives/atlas/{SUB}/micr/*.ome.zarr')])); say(f'region maps opened, {len(L)}', [r for r in L if r[1]])
         H = sorted(ex.map(read, [(p, os.path.relpath(p, S), more) for p in F], chunksize=8))
     say(f'private strings in {len(H)} files', [(h[0], h[4]) for h in H if h[4]]); sha = {h[0]: h[2] for h in H}; n = 0; wrong = []
-    for r in N:
+    for r in N if not a.packed else []:
         for f, s in json.load(open(f"{os.environ['STACK_DIR']}/omezarr/checks/{os.path.basename(r['old_name'])[:-4]}.json"))['sha256'].items():
             if f != 'zarr.json': n += 1; wrong += [] if sha.get(f"{r['new_path']}/{f}") == s else [(r['new_path'], f)]
-    say(f'files against the conversion check, {n}', wrong)
+    say(f'files against the conversion check, {n}', wrong) if not a.packed else print('files against the conversion check: not done, see --packed')
     from zarr_checksum.tree import ZarrChecksumTree
     Z = collections.defaultdict(list); T = collections.OrderedDict()
     for h in H:
