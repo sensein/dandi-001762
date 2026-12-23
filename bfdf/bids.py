@@ -10,7 +10,7 @@ import numpy as np
 
 from common import OUT, UM_BF, UM_DF, inv, rel
 
-VERSION = '0.1.0'
+VERSION = '0.2.0'
 SUB = 'sub-MR243/micr'
 names = {r['old_name']: r['new_path'].split('/')[-1] for r in csv.DictReader(open(sys.argv[1]), delimiter='\t')}
 D = f'{OUT}/bids'
@@ -113,7 +113,7 @@ lines = '\n'.join(f"| `{f.split('_from-')[0]}` | {q} | {e['median_px']} | {e['p9
 fault = next(r['scan_fault'] for r in R if r['scan_fault'])
 open(f'{D}/README.md', 'w').write(f"""# Bright field to dark field
 
-The tracer sections were scanned twice, in bright field and in dark field. Each file here holds the transform that brings the two images of the same tissue together. The images themselves are not changed.
+The tracer sections were scanned twice, in bright field and in dark field. Each file here holds the transform that brings the two images of the same tissue together. The pixels of the images are not changed.
 
 - {len(R)} transform files, one for each bright-field image that has a dark-field image. Section 13 and the loose pieces of sections 73 and 74 have several bright-field images for one dark-field image.
 - Section 24 has two bright-field scans. Section 29 has no dark-field image, and section 23 has no bright-field image.
@@ -133,6 +133,10 @@ The tracer sections were scanned twice, in bright field and in dark field. Each 
 
 ## Fields
 
-`AffineMicrometer` and `AffinePixel` go from bright field to dark field, `InverseAffine...` go back. `Direction` and `PixelCenter` say exactly how. `NeuroglancerMatrixDarkFieldSource` is the `matrix` of the source transform (axes c, y, x) that shows the dark-field image on the bright-field image, with the bright-field pixel size as `outputDimensions`. `OMEZarr06Affine` is the matrix (axes c, y, x, micrometers) for a scene of OME-Zarr 0.6. The images are OME-Zarr 0.5, which cannot hold such a transform.
+`AffineMicrometer` and `AffinePixel` go from bright field to dark field, `InverseAffine...` go back. `Direction` and `PixelCenter` say exactly how. `NeuroglancerMatrixDarkFieldSource` is the `matrix` of the source transform (axes c, y, x) that shows the dark-field image on the bright-field image, with the bright-field pixel size as `outputDimensions`. It was made for the files of version 0.1.0. Neuroglancer now takes the transform from the metadata of the bright-field image, so do not use this matrix as well. `OMEZarr06Affine` is the matrix (axes c, y, x, micrometers) that is also in the metadata of the bright-field image and, for the axes y and x, of its region maps.
+
+## What is only here
+
+The images hold one transform for the whole slide. Only this folder has the errors and quality words, the transforms of the two halves (`Parts`), the area of the scan fault in section 16, and the transform of section 53, which holds for the left half only. For work at full zoom use `Parts` where it exists.
 """)
 print(len(R), 'files;', {q: sum(r['quality'] == q for r in R) for q in QUALITY})

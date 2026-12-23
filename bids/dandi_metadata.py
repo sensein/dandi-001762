@@ -51,7 +51,7 @@ def description(f):
     opens = f'They open in the browser in [allineate]({ALLINEATE}).' if ALLINEATE_OPENS else "Neuroglancer, for example, can't open them yet."
     return '\n\n'.join([NOTICE] * bool(NOTICE) + [
         f"Microscope images of brain sections of one rhesus macaque (*Macaca mulatta*), MR243: {f['nissl']} bright-field images of Nissl-stained sections, and {f['bf']} bright-field and {f['df']} dark-field images of sections with the tracer Fluorescein Dextran. The pixel size is 0.44 µm.",
-        f"The {f['images']} images are OME-Zarr 0.5 files in a BIDS study. They are compressed with JPEG XL, with some loss. {opens}",
+        f"The {f['images']} images are OME-Zarr 0.6 files in a BIDS study. They are compressed with JPEG XL, with some loss. {opens}",
         f"Also included: {also}. " + ('Order and maps come from automatic registration; no person checked them.' if names else 'The order comes from automatic registration and was not checked by a person.'),
         "Additional details, for example on the animal and the sections, will be added to the metadata.",
         "Start with `rawbids/README.md`. It explains the file names, the limits of the data, and how to open the files."])

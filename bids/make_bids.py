@@ -11,8 +11,13 @@ The environment variable STACK_DIR names the folder with info/ (tables), omezarr
 """
 import argparse, collections, csv, datetime, json, os, re, shutil
 ROOT = os.path.abspath(os.environ['STACK_DIR'])
-BIDS = '1.11.2'; SUB = 'sub-MR243'; DATE = '2026-12-22'; VERSION = '0.1.0'; REPO = 'https://github.com/sensein/dandi-001762'; TABLES = ROOT + '/info'
+BIDS = '1.11.2'; SUB = 'sub-MR243'; DATE = '2026-12-23'; VERSION = '0.2.0'; REPO = 'https://github.com/sensein/dandi-001762'; TABLES = ROOT + '/info'
 AUTHORS = ['Marina Rita Celestine', 'Satrajit Ghosh', 'Kabilar Gunalan', 'Suzanne Haber', 'Julia Lehman', 'Chiara Maffei']      # by last name
+CHANGES = f'''{VERSION} {DATE}
+  - The metadata of all OME-Zarr files are now version 0.6 (before: 0.5). The pixels did not change.
+  - 100 bright-field images, and their region maps, now hold the transform to the dark-field image of the same tissue. Viewers that use it open them in the position of the dark-field image.
+0.1.0 2026-12-22
+  - First version.'''
 # First line of the study README, rawbids/README.md and the DANDI description (project lead, 22 December 2026).
 # For a published version set it to '': it then disappears from all three.
 NOTICE = '**WORK IN PROGRESS.** Files, names and region maps may still change.'
@@ -186,7 +191,23 @@ Then, in the folder that holds `rawbids`, with Python 3.12 or later and `pip ins
 
 ```python{READ}```
 
-Level 0 is full resolution, and each next level is half as large. The axes are color (red, green, blue), y and x. Tested with zarr 3.4.2 and imagecodecs 2026.11.11.
+The files are OME-Zarr 0.6. Level 0 is full resolution, and each next level is half as large. The axes are color (red, green, blue), y and x. Tested with zarr 3.4.2 and imagecodecs 2026.11.11.
+
+## Coordinate systems and transforms
+
+**100 bright-field images open in the position of their dark-field image**, if the viewer uses the transform in the metadata. The two images then lie on top of each other. The code of Neuroglancer of December 2026 does this, but the public Neuroglancer can't read the pixels yet.
+
+These programs ignore the transform without a message, so there the two images do not lie on top of each other: napari with napari-ome-zarr 0.11.0, and `Reader` of ome-zarr 0.21.0 for Python. The Python packages ome-zarr-models 1.9.1 and ome-zarr 0.21.0 (`OMEZarrMultiscale`) give you the transform, but do not apply it. With zarr alone, as in the example above, you get the stored pixels.
+
+In the `zarr.json` of each image:
+
+- `physical`, in every image: pixel number times pixel size, in micrometers. The center of the first pixel is (0, 0).
+- A second system in these 100 bright-field images has the name of the dark-field image, for example `sub-MR243_sample-c19s01_stain-FS_DF`. An affine transform goes from `physical` to it.
+- The dark-field image has a system with the same name. There it is equal to `physical`.
+
+The transforms were computed from the images, and no person checked them. **Read `derivatives/bfdf/README.md` of the study before you use them at full zoom.** It gives the error of each pair and separate transforms for the two halves of the tissue. In c19s16 the transform does not hold at the scan fault. c19s53 has a transform for its left half only, so its image holds none. c19s29 has no dark-field image.
+
+The sections are not aligned with each other. `derivatives/stack/` gives only their order and position.
 
 ## How the files were made
 
@@ -194,7 +215,7 @@ Each image was converted from one JPEG 2000 file. The scripts are at {REPO}, ver
 '''
 
 PART = dict(
-    bfdf='''- `derivatives/bfdf/`: transforms that bring bright field and dark field of the same section into register. They were computed from the images.''',
+    bfdf='''- `derivatives/bfdf/`: transforms that bring bright field and dark field of the same section into register. They were computed from the images. The images hold the main transform too.''',
     atlas='''- `derivatives/atlas/`: maps of a few brain regions, for most of the sections. **Nobody drew these regions on the sections.** They come from public atlases, placed by automatic registration, and no person checked them. Its README names the atlases and their licenses.''')
 
 def study(parts):
@@ -264,8 +285,8 @@ def build(out, P, stores=None, parts=None):
             m['name'] = p['name']; os.remove(dst + '/zarr.json'); js(dst + '/zarr.json', g)                    # a new file: the source store stays as it is
         js(f"{micr}/{p['name']}.json", sidecar(p))
     lic = dict(License='CC-BY-4.0', Authors=AUTHORS, Funding=FUNDING); by = lambda name, what: [dict(Name=name, Version=VERSION, Description=what, CodeURL=REPO)]
-    js(raw + '/dataset_description.json', dict(Name='Macaque MR243: Nissl and tracer sections', BIDSVersion=BIDS, DatasetType='raw', GeneratedBy=by('dandi-001762', 'Each JPEG 2000 file became one OME-Zarr 0.5 file with JPEG XL. Nothing was cropped, turned or recolored.'), **lic))
-    txt(raw + '/README.md', noticed(readme(P))); txt(raw + '/CHANGES', f'{VERSION} {DATE}\n  - First version.')
+    js(raw + '/dataset_description.json', dict(Name='Macaque MR243: Nissl and tracer sections', BIDSVersion=BIDS, DatasetType='raw', GeneratedBy=by('dandi-001762', 'Each JPEG 2000 file became one OME-Zarr 0.6 file with JPEG XL. Nothing was cropped, turned or recolored.'), **lic))
+    txt(raw + '/README.md', noticed(readme(P))); txt(raw + '/CHANGES', CHANGES)
     table(raw + '/participants.tsv', [dict(participant_id=SUB, species='Macaca mulatta', strain=None, sex=None, age=None, weight=None)],
           dict(participant_id=D('Animal.'), species=D('Species, name from the NCBI Taxonomy.'), strain=D('Strain; not known.'), sex=D('Sex; not known.', Levels=dict(M='male', F='female')), age=D('Age; not known.', Units='year'), weight=D('Weight; not known.', Units='kg')))
     S = collections.OrderedDict()
@@ -279,7 +300,7 @@ def build(out, P, stores=None, parts=None):
     table(f'{raw}/{SUB}/{SUB}_scans.tsv', [dict(filename=f"micr/{p['name']}.ome.zarr", acq_time=iso(p['scanned']), source_file=p['old']) for p in sorted(P, key=lambda p: p['name'])],
           dict(filename=D('Image.'), acq_time=D('Time of the scan (UTC), from the metadata of the file; n/a if the file has none.'), source_file=D('File from which the image was made, with its old name.')))
     js(out + '/dataset_description.json', dict(Name='Haber Lab Connectome - Public data', BIDSVersion=BIDS, DatasetType='study', **lic))
-    txt(out + '/README.md', noticed(study(parts))); txt(out + '/CHANGES', f'{VERSION} {DATE}\n  - First version.'); txt(out + '/.bidsignore', 'dandiset.yaml')
+    txt(out + '/README.md', noticed(study(parts))); txt(out + '/CHANGES', CHANGES); txt(out + '/.bidsignore', 'dandiset.yaml')
     d = out + '/derivatives/stack'
     js(d + '/dataset_description.json', dict(Name='Order and position of the sections', BIDSVersion=BIDS, DatasetType='derivative', GeneratedBy=by('stack', 'Table made from an automatic registration of the sections to a macaque template.'), SourceDatasets=[dict(URL='../../rawbids/')], **lic))
     txt(d + '/README.md', STACKMD); txt(d + '/.bidsignore', 'stack.tsv\nstack.json'); table(d + '/stack.tsv', stack(P), STACK_DESC)

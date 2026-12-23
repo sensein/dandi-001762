@@ -4,7 +4,7 @@ os.environ.setdefault('STACK_DIR',os.path.abspath('../..')); sys.path.insert(0,o
 from config import *
 from config import _H,_U
 import publish as PB
-OUT=os.environ.get('ATLAS_OUT','../out/bids'); VER='0.1.0'; NAME={p['old']:p for p in MB.plan()}; F,ST,NA=PB.F,PB.ST,PB.NA
+OUT=os.environ.get('ATLAS_OUT','../out/bids'); VER='0.2.0'; NAME={p['old']:p for p in MB.plan()}; F,ST,NA=PB.F,PB.ST,PB.NA
 NOTE='Region maps from public atlases, placed by automatic registration. No person drew or checked these regions.'
 def stem(slide):
     p=NAME[slide]; n=p['name']; mode=p['mode']; n=n[:-3]

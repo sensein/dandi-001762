@@ -13,8 +13,9 @@ This repository has no image data.
 | 3. Align bright field with dark field | [bfdf](bfdf) | transforms |
 | 4. Place the sections in a template and carry over the atlas regions | [atlas](atlas) | order of the sections, region maps |
 | 5. Build the BIDS study | [bids](bids) `make_bids.py` | the folder that is uploaded |
-| 6. Check it and write the checksum lists | [bids](bids) `check_study.py` | `sha256sums.txt`, `zarr_checksums.tsv` |
-| 7. Upload it and compare | [bids](bids) `upload.py` | the dandiset |
+| 6. Write the metadata as OME-Zarr 0.6, with the transforms, and check them | [bids](bids) `to_v06.py`, `check_v06.py` | a second study folder with the same pixel files |
+| 7. Check it and write the checksum lists | [bids](bids) `check_study.py` | `sha256sums.txt`, `zarr_checksums.tsv` |
+| 8. Show what the upload changes, upload it and compare | [bids](bids) `changes.py`, `upload.py` | the dandiset |
 
 ## Folders
 

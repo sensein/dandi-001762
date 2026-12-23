@@ -25,10 +25,11 @@ def expected(study, checks):
 
 
 def assets(api=API):
+    """{path: (size, checksum, id of the OME-Zarr or None, date of the file)}"""
     url = f'{api}/dandisets/{ID}/versions/draft/assets/?' + urllib.parse.urlencode(dict(page_size=1000, metadata='true')); A = {}
     while url:
         r = json.load(urllib.request.urlopen(url, timeout=300)); url = r['next']
-        for a in r['results']: g = a['metadata'].get('digest') or {}; A[a['path']] = (a['size'], g.get('dandi:dandi-zarr-checksum') if a['zarr'] else g.get('dandi:sha2-256'), a['zarr'])
+        for a in r['results']: g = a['metadata'].get('digest') or {}; A[a['path']] = (a['size'], g.get('dandi:dandi-zarr-checksum') if a['zarr'] else g.get('dandi:sha2-256'), a['zarr'], a['metadata'].get('blobDateModified'))
     return A
 
 
