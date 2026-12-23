@@ -1,0 +1,8 @@
+numpy==2.5.5
+zarr==3.4.2
+imagecodecs==2026.11.11
+google-crc32c==1.9.1
+scikit-image==0.26.0
+scipy==1.18.1
+ssimulacra2==0.3.0
+pillow==13.0.0

@@ -1,0 +1,168 @@
+file	statement	kind	source
+README.md	Present content: Nissl and tracer sections of one rhesus macaque, MR243.	file metadata	Folder and file names mr243Nissl, mr243FS; species: see rawbids/README.md, first sentence
+README.md	`rawbids/`: the images.	how the dataset is built	bids/make_bids.py
+README.md	**Start with its README**: names, limits of the data, and how to open the files.	how the dataset is built	rawbids/README.md
+README.md	`derivatives/stack/`: a table with the best known order and position of the sections.	how the dataset is built	derivatives/stack/stack.tsv
+README.md	The scripts are at https://github.com/sensein/dandi-001762, version 0.1.0.	how the dataset is built	Needs before the upload: repository public and tag v0.1.0
+README.md	`derivatives/bfdf/`: transforms that bring bright field and dark field of the same section into register.	our measurement	bfdf/ in this repository. Shown only when this part is included
+README.md	They were computed from the images.	our measurement	bfdf/ in this repository
+README.md	`derivatives/atlas/`: maps of a few brain regions, for most of the sections.	our measurement	11 regions in seg-CHARMSARM_dseg.tsv, 10 in seg-HOMBA_dseg.tsv, 205 of 253 images; atlas/ in this repository. Shown only when this part is included
+README.md	**Nobody drew these regions on the sections.**	how the dataset is built	atlas/: labels are carried over from template volumes
+README.md	They come from public atlases, placed by automatic registration, and no person checked them.	how the dataset is built	atlas/: CHARM and SARM (CC0-1.0), HOMBA (CC-BY-4.0)
+README.md	Its README names the atlases and their licenses.	how the dataset is built	derivatives/atlas/README.md, Sources and licenses
+rawbids/README.md	Microscope images of brain sections of one rhesus macaque (*Macaca mulatta*), MR243.	public text	github.com/lincbrain/fiber_template, docs/brain_identifiers.md: MR243 is MM1; the MM brains (Specimen IDs MR...) are Macaca mulatta
+rawbids/README.md	Each image is one OME-Zarr file.	how the dataset is built	convert/slide.py
+rawbids/README.md	| `*_stain-nissl_*BF` | Nissl | bright field | 77 |	file metadata	Folder name mr243Nissl; ContrastMethod Brightfield in 75 of 77 files; the 2 without metadata look the same. Counted by make_bids.py
+rawbids/README.md	| `*_stain-FS_*BF` | tracer Fluorescein Dextran | bright field | 102 |	project lead	Tracer name: Satrajit Ghosh, 22 December 2026. Bright field: folder name mr243FS_BF and ContrastMethod in 97 of 102 files. Counted by make_bids.py
+rawbids/README.md	| `*_stain-FS_*DF` | tracer Fluorescein Dextran | dark field | 74 |	project lead	Tracer name: Satrajit Ghosh, 22 December 2026. Dark field: folder name mr243FS_DF and the black background. Counted by make_bids.py
+rawbids/README.md	Example: `sub-MR243_sample-c19s13_stain-FS_chunk-02_BF.ome.zarr`	how the dataset is built	bids/make_bids.py, plan()
+rawbids/README.md	`sample` is the physical section: series (`c09` Nissl, `c19` tracer) and section number from the old file name.	file metadata	File names mr243Nissl_c09_s*, mr243FS_c19_s*
+rawbids/README.md	**c09s13 and c19s13 are different sections.**	our measurement	Different stain and different tissue outlines; different positions in stack.tsv
+rawbids/README.md	Bright field (BF) and dark field (DF) with the same sample show the same section.	our measurement	bfdf: all 101 pairs match at full resolution (median misfit 0.7 µm); also Satrajit Ghosh, 22 December 2026
+rawbids/README.md	They are separate images and do not lie on top of each other as stored.	our measurement	bfdf: the fitted shift is 5 µm or more in every pair, 568 µm in the median
+rawbids/README.md	`chunk` is a piece of a section, a = 01, b = 02 and so on.	file metadata	Letters in the old file names; in bright field of section 73 the letter n is the 14th piece (18 files a to r, 18 scenes in the scan)
+rawbids/README.md	Bright and dark field count their pieces separately.	file metadata	Old file names s73a to s73r, s73aDF, s73bDF
+rawbids/README.md	`run` is a second scan.	how the dataset is built	bids/make_bids.py, plan()
+rawbids/README.md	Only c19s24 has two; one of them had the old number 23.	our measurement	The bright-field files 23 and 24 agree (correlation 0.993; files 22 and 24: 0.77), and both match dark field 24 (bfdf)
+rawbids/README.md	So c19s23 has no bright field here, and c19s29 has no dark field.	file metadata	List of the 253 files
+rawbids/README.md	**The section number is not the position in the brain.**	our measurement	stack.tsv: the order by position differs from the order by number, for example c19s60 lies between forebrain sections with lower numbers
+rawbids/README.md	The best known order is in `derivatives/stack/stack.tsv` of the study.	how the dataset is built	bids/make_bids.py, stack()
+rawbids/README.md	The old file name is in `sub-MR243/sub-MR243_scans.tsv` and in `SourceFile` in the JSON file beside each image.	how the dataset is built	bids/make_bids.py
+rawbids/README.md	**The images were compressed with loss more than once.**	file metadata	The next three sentences
+rawbids/README.md	Bright field: JPEG XR at quality 85 in the CZI file of the scanner, then JPEG 2000 at 17:1 to 20:1, then JPEG XL here.	file metadata	OriginalCompressionMethod JpegXr and OriginalEncodingQuality 85 in all 172 files with metadata; ratio = raw size / file size, 16.8 to 19.9 (convert/tables.py)
+rawbids/README.md	Dark field: JPEG 2000 at 20:1 to 80:1, then JPEG XL here; what came before is not known.	our measurement	Ratio = raw size / file size, 20.0 to 80.4 (convert/tables.py); the files name no earlier format
+rawbids/README.md	The 7 bright-field images named below are an exception: JPEG 2000 without loss, and what came before is not known.	file metadata	Reversible 5/3 wavelet in the file headers (convert/tables.py); no other metadata
+rawbids/README.md	`CompressionHistory` in each JSON file has the steps.	how the dataset is built	bids/make_bids.py, sidecar()
+rawbids/README.md	**The pixel size is assumed for 7 bright-field images**: chunks 01, 05, 06, 09 and 15 of c19s73 and both chunks of c09s75.	assumption	The value of the other 172 bright-field files is used
+rawbids/README.md	Their JPEG 2000 files had no metadata.	file metadata	convert/tables.py
+rawbids/README.md	For the 5 pieces of c19s73, the alignment with dark field agrees with the value to 0.1 %; the 2 pieces of c09s75 could not be checked.	our measurement	bfdf: scale between the two images in µm is 1.0005 to 1.0007 for these 5 and 1.0004 to 1.0009 for the 96 pairs with a known pixel size. No dark field exists for Nissl
+rawbids/README.md	All other pixel sizes come from the files: 0.438748 µm in bright field, 0.439701 µm in dark field.	file metadata	xmp:PixelWidth and xmp:PixelHeight (convert/tables.py)
+rawbids/README.md	**Left and right are not confirmed.**	our measurement	atlas: the side was inferred from marker holes only
+rawbids/README.md	The images are stored as they came, not turned or mirrored.	how the dataset is built	convert/slide.py; the check compares 16 regions per slide with the .jp2
+rawbids/README.md	**The dark-field image of c19s16 has a stitching fault.**	our measurement	Neighboring pixel rows do not match at the seam (rows 11905 to 11871) in the dark field; the bright field has no seam (bfdf)
+rawbids/README.md	The block at the top right is 116 pixels (51 µm) too low against the rest.	our measurement	bfdf: 83 windows, shift 2.3 and 115.9 px; the tissue of the missing strip is found in the bright field only
+rawbids/README.md	`Remarks` in its JSON file gives the place.	how the dataset is built	bids/make_bids.py, plan()
+rawbids/README.md	Dark-field images look almost black until you brighten them.	our measurement	mean value 6 to 8 of 255 in a window of c19s26
+rawbids/README.md	Around the tissue, bright-field images are plain white beyond an edge with steps.	our measurement	Exactly white (255) in 5 to 45 % of the area of each of the 179 images at 1/64 size
+rawbids/README.md	On c19s73 and c19s74 lie loose pieces of tissue.	our measurement	Seen in the images
+rawbids/README.md	It is not known whether they come from one section.	not known	Question to the laboratory
+rawbids/README.md	Age, sex and weight of the animal; left and right; fixation; section thickness; the dye of the Nissl stain; the place of the tracer injection; how the tracer was made visible; scanner and optics of the dark-field images.	not known	Not in the files and not in the public LINC text. Questions to the laboratory
+rawbids/README.md	These details will be added to the metadata.	project lead	Satrajit Ghosh, 22 December 2026
+rawbids/README.md	The pixels are compressed with JPEG XL inside Zarr version 3.	how the dataset is built	convert/slide.py
+rawbids/README.md	This codec is proposed for Zarr but was not in its list of registered codecs in December 2026, so the public Neuroglancer, for example, can't show the files yet.	public record	github.com/zarr-developers/zarr-extensions: pull request 70 open, no jpegxl folder in codecs/; github.com/google/neuroglancer: pull request 1082 open (22 December 2026)
+rawbids/README.md	To download one image, use the DANDI client (`pip install dandi`):	record	tested with dandi 0.86.0 on an image of DANDI:001278
+rawbids/README.md	Then, in the folder that holds `rawbids`, with Python 3.12 or later and `pip install zarr imagecodecs`:	public record	PyPI: zarr 3.4.2 and imagecodecs 2026.11.11 need Python 3.12; the example was run in that folder
+rawbids/README.md	Level 0 is full resolution, and each next level is half as large.	how the dataset is built	convert/slide.py
+rawbids/README.md	The axes are color (red, green, blue), y and x.	how the dataset is built	convert/slide.py
+rawbids/README.md	Tested with zarr 3.4.2 and imagecodecs 2026.11.11.	our measurement	The example of the README was run as it stands
+rawbids/README.md	Each image was converted from one JPEG 2000 file.	how the dataset is built	convert/slide.py
+rawbids/README.md	The scripts are at https://github.com/sensein/dandi-001762, version 0.1.0.	how the dataset is built	Needs before the upload: repository public and tag v0.1.0
+derivatives/stack/README.md	`stack.tsv` has one line per image: section, stain, order and position along the cutting direction.	how the dataset is built	bids/make_bids.py, stack()
+derivatives/stack/README.md	`stack.json` explains the columns.	how the dataset is built	bids/make_bids.py
+derivatives/stack/README.md	The positions come from an automatic registration of the sections to a macaque template.	our measurement	atlas/ in this repository
+derivatives/stack/README.md	**No person checked them.**	how the dataset is built	atlas/README.md in this repository
+derivatives/stack/README.md	They are places in the template, not distances measured in this brain.	how the dataset is built	atlas/: depth along the cutting direction in template millimeters
+derivatives/stack/README.md	Sections without a position have n/a and stand last.	how the dataset is built	bids/make_bids.py, stack()
+side files (*.json, *.tsv)	Manufacturer, model, software, objective, camera, magnification, numerical aperture, immersion	file metadata	Zeiss metadata in the .jp2 (convert/tables.py); left out for the 81 files without it
+side files (*.json, *.tsv)	acq_time, SourceScan, SourceFile, SourceFileSHA256, PieceLetter, SectionNumber	file metadata	File names, Zeiss metadata, checksum of the file
+side files (*.json, *.tsv)	PixelSize, PixelSizeSource, CompressionHistory	file metadata	As in rawbids/README.md
+side files (*.json, *.tsv)	BodyPart BRAIN, SampleEnvironment ex vivo, sample_type tissue	our measurement	Seen in the images: stained brain sections
+side files (*.json, *.tsv)	SampleStaining	project lead	Nissl: file name. Tracer: Satrajit Ghosh, 22 December 2026
+side files (*.json, *.tsv)	species Macaca mulatta	public text	As in rawbids/README.md
+side files (*.json, *.tsv)	Remarks: shows the pieces a, e, i and o (chunks 01, 05, 09, 15); shows the other 14 pieces; shows all 11 pieces	our measurement	bfdf: each of the 29 bright-field pieces was matched to its place in the dark-field images
+side files (*.json, *.tsv)	Remarks: the scan lists 2 or 3 scenes	file metadata	Scene entries in the Zeiss metadata
+side files (*.json, *.tsv)	Remarks on c09s75: parts of other pieces show at the edge	our measurement	Seen in the images
+side files (*.json, *.tsv)	Authors	project lead	Satrajit Ghosh, 22 December 2026
+side files (*.json, *.tsv)	Funding: P50MH106435, R24MH117295, UM1NS132358	project lead	Satrajit Ghosh, 22 December 2026; numbers and institutes checked in NIH RePORTER
+side files (*.json, *.tsv)	License CC-BY-4.0	public record	dandiarchive.org/dandiset/001762
+derivatives/atlas/README.md	**No person drew or checked these regions.**	how the dataset is built	atlas/README.md: maps come from publish.py
+derivatives/atlas/README.md	They come from public atlases and were placed on the sections by automatic registration.	how the dataset is built	atlas/warp3d.py, atlas/res2d.py, atlas/publish.py
+derivatives/atlas/README.md	Have an anatomist check them before you rely on them.	advice	follows from the first sentence
+derivatives/atlas/README.md	205 of the 253 images have maps.	count	stack.tsv, left_out_v2.tsv
+derivatives/atlas/README.md	The others show the lower medulla, which lies below the template, loose pieces of tissue, or a torn hemisphere.	how the dataset is built	atlas/levels.py, atlas/config.py
+derivatives/atlas/README.md	`*_seg-CHARMSARM_dseg.ome.zarr`: borders from the atlases CHARM and SARM.	how the dataset is built	atlas/publish.py
+derivatives/atlas/README.md	`*_seg-HOMBA_dseg.ome.zarr`: names, numbers and colors from HOMBA, the ontology of BICAN.	how the dataset is built	atlas/publish_write.py
+derivatives/atlas/README.md	Caudate and putamen have the borders of the HOMBA map; the other regions have the borders of CHARM and SARM.	how the dataset is built	atlas/publish.py, column border_source of seg-HOMBA_dseg.tsv
+derivatives/atlas/README.md	In each of them, `labels/regions` holds the regions and `labels/side` the left (1) and right (2) half of the brain.	how the dataset is built	atlas/publish_write.py
+derivatives/atlas/README.md	`*_from-image_to-LINCtemplate_mode-points_xfm.nii.gz`: for points of the image, the matching point in the LINC macaque template, in mm.	how the dataset is built	atlas/publish_write.py
+derivatives/atlas/README.md	`*_desc-area_stats.tsv`: area of each region.	how the dataset is built	atlas/publish_write.py
+derivatives/atlas/README.md	`seg-CHARMSARM_dseg.tsv` and `seg-HOMBA_dseg.tsv`: number, name, color, HOMBA and UBERON id, and test result of each region.	how the dataset is built	atlas/publish_write.py
+derivatives/atlas/README.md	`stack.tsv`: position of each section and quality of its fit, one line for each piece of a section.	how the dataset is built	atlas/publish_write.py
+derivatives/atlas/README.md	`stack.json` explains the columns.	how the dataset is built	atlas/dataset_files.py
+derivatives/atlas/README.md	One label pixel covers 32 x 32 image pixels, about 14 µm.	calculated	32 x 0.438748 µm
+derivatives/atlas/README.md	The labels lie on the image as it is stored.	how the dataset is built	atlas/publish.py
+derivatives/atlas/README.md	0: no tissue.	how the dataset is built	atlas/publish.py
+derivatives/atlas/README.md	**9999: not assigned.**	how the dataset is built	atlas/publish.py
+derivatives/atlas/README.md	The place is not sure enough, or the region was not tested.	how the dataset is built	atlas/RULE.md
+derivatives/atlas/README.md	It does not mean that the atlas has no name for it.	how the dataset is built	atlas/RULE.md
+derivatives/atlas/README.md	All other values: see the two tables.	how the dataset is built	seg-CHARMSARM_dseg.tsv, seg-HOMBA_dseg.tsv
+derivatives/atlas/README.md	A narrow strip along most borders is not assigned, because the borders are not known better than the tests below show.	how the dataset is built	atlas/RULE.md, rule 3
+derivatives/atlas/README.md	The areas in the tables are therefore smaller than the true areas, often much smaller: for the internal division of the globus pallidus, about a quarter of the outlined area.	test result	pubtest.tsv, column covered: median 0.27
+derivatives/atlas/README.md	**Do not use them as sizes of the regions.**	advice	follows from the sentence before
+derivatives/atlas/README.md	Outlines were drawn by eye by Claude, an AI model, not by an anatomist, before the final alignment was chosen.	record of the work	atlas/marks.py to marks4.py
+derivatives/atlas/README.md	Most of them were also used to choose it, so the error on other sections may be larger.	record of the work	the first two of four sets, 64 of 74 outlines (pubtest.tsv); atlas/tests.py
+derivatives/atlas/README.md	The table shows how far the atlas borders lie from these outlines (median), and how much of the published area lies inside them.	test result	tests.json, pubtest.tsv
+derivatives/atlas/README.md	| Region | Outlines | Border, CHARM and SARM | Border, HOMBA map | Published area inside the outline (median, CHARM and SARM map) |	table head	atlas/dataset_files.py
+derivatives/atlas/README.md	| caudate nucleus (head and body) | 18 | 0.25 mm | 0.22 mm | 99 % |	test result	tests.json, pubtest.tsv
+derivatives/atlas/README.md	| putamen | 14 | 0.25 mm | 0.31 mm | 98 % |	test result	tests.json, pubtest.tsv
+derivatives/atlas/README.md	| globus pallidus, both divisions | 6 | 0.28 mm | uses the CHARM and SARM border | 100 % |	test result	tests.json, pubtest.tsv
+derivatives/atlas/README.md	| internal division of the globus pallidus | 4 | 0.39 mm | uses the CHARM and SARM border | 100 % |	test result	tests.json, pubtest.tsv
+derivatives/atlas/README.md	| thalamus | 2 | 0.38 mm | uses the CHARM and SARM border | 97 % |	test result	tests.json, pubtest.tsv
+derivatives/atlas/README.md	| lateral geniculate nucleus | 8 | 0.46 mm | uses the CHARM and SARM border | 92 % |	test result	tests.json, pubtest.tsv
+derivatives/atlas/README.md	The last column uses only outlines where the region was published.	how the dataset is built	atlas/pubtest.py
+derivatives/atlas/README.md	The lowest single value is 77 % (lateral geniculate nucleus); in the HOMBA map it is 61 % (caudate nucleus).	test result	pubtest.tsv
+derivatives/atlas/README.md	Cerebral cortex, cerebral white matter, cerebellum and brainstem are also given.	how the dataset is built	seg-CHARMSARM_dseg.tsv
+derivatives/atlas/README.md	Their borders were not tested.	record of the work	tests.json has no test for them
+derivatives/atlas/README.md	The border of the primary visual cortex around the calcarine sulcus was compared with the cell layers in Nissl at 20 points: median 0.49 mm, 90 % within 0.98 mm.	test result	tests.json
+derivatives/atlas/README.md	On the outer surface of the occipital lobe it is 0.6 to 2.7 mm off, so the name is not given there.	test result	atlas/tests.py, points operculum
+derivatives/atlas/README.md	Lobes and other cortical areas are not given: there was no test that they passed.	test result	atlas/RULE.md
+derivatives/atlas/README.md	Amygdala, hippocampus, substantia nigra and subthalamic nucleus were tested, did not pass, and are not given.	test result	tests.json, atlas/apply.py
+derivatives/atlas/README.md	**Left and right are not confirmed.**	inference	no label on the slides
+derivatives/atlas/README.md	We inferred them from marker holes in the tissue, which a published description places in the left hemisphere.	inference	github.com/lincbrain/fiber_template, docs/tutorials/03_histology.md; seen in the sections
+derivatives/atlas/README.md	If this is right, the left side of the brain is on the right in the images as stored.	inference	same as the sentence before
+derivatives/atlas/README.md	`labels/side` and the column `side` use this.	how the dataset is built	atlas/publish.py
+derivatives/atlas/README.md	The LINC template also has a blockface channel, which was built from photographs of 21 brains, one of them this animal.	published description	README of DANDI:001372, section How the template was made: MM1 to MM15, MF5 to MF10; MR243 is MM1
+derivatives/atlas/README.md	We did not use that channel.	how the dataset is built	atlas/pose.py and the later steps read only the MRI channels
+derivatives/atlas/README.md	The MRI channels come from four other brains.	published description	README of DANDI:001372: MF1 to MF4
+derivatives/atlas/README.md	"Template: LINC macaque template (Gonzales et al., ""A multimodal macaque template for aligning ex vivo MRI and microscopy""), DANDI:001372 (draft), CC BY 4.0."	license text	dataset_description.json and README of DANDI:001372
+derivatives/atlas/README.md	CHARM, SARM and tissue classes: NMT v2.0 symmetric (Jung et al. 2021, doi:10.1016/j.neuroimage.2021.117997; Hartig et al. 2021, doi:10.1016/j.neuroimage.2021.117996).	citation	README of tpl-NMT31Sym, TemplateFlow
+derivatives/atlas/README.md	TemplateFlow distributes them under CC0 1.0; AFNI states no license.	license text	README of tpl-NMT31Sym, TemplateFlow
+derivatives/atlas/README.md	HOMBA map on the Mac25Rhesus template and HOMBA terms, version 2025: Allen Institute for Brain Science and BICAN (Ding et al. 2026, doi:10.64898/2026.07.30.741796).	citation	data_description.json in the bucket allen-atlas-assets
+derivatives/atlas/README.md	The files of the Allen Institute state CC BY 4.0; the BALSA page for the same maps lists the WU-Minn HCP terms.	license text	data_description.json in the bucket allen-atlas-assets; https://balsa.wustl.edu/reference/ggDBg
+derivatives/atlas/README.md	Rules, scripts and versions: https://github.com/sensein/dandi-001762, folder atlas.	how the dataset is built	repository
+derivatives/bfdf/README.md	The tracer sections were scanned twice, in bright field and in dark field.	file metadata	info/images.tsv: two series with separate scan files
+derivatives/bfdf/README.md	Each file here holds the transform that brings the two images of the same tissue together.	how the dataset is built	bfdf/bids.py
+derivatives/bfdf/README.md	The images themselves are not changed.	how the dataset is built	bfdf/: the scripts only read the images
+derivatives/bfdf/README.md	Section 13 and the loose pieces of sections 73 and 74 have several bright-field images for one dark-field image.	file metadata	file names; bfdf/coarse.py finds the dark-field image of each piece
+derivatives/bfdf/README.md	Section 24 has two bright-field scans.	our measurement	bfdf/coarse.py: the file named 23 fits dark field 24 (peak 0.58) and not dark field 23 (0.11)
+derivatives/bfdf/README.md	Section 29 has no dark-field image, and section 23 has no bright-field image.	file metadata	info/images.tsv, and the line above
+derivatives/bfdf/README.md	**Error:** checked at places that were not used for the fit.	how the dataset is built	bfdf/fit.py, held_out()
+derivatives/bfdf/README.md	**Two halves:** in some sections the two hemispheres lie differently in the two scans, by up to about 35 pixels.	our measurement	bfdf/fit.py: distance between the transforms of the two halves near the midline
+derivatives/bfdf/README.md	Those files also have one transform for each half, in `Parts`.	how the dataset is built	bfdf/bids.py
+derivatives/bfdf/README.md	**What remains** comes in blocks and strips that look like the seams of the scanner.	our measurement	error maps on the held-out windows; the cause is an interpretation
+derivatives/bfdf/README.md	One transform per slide cannot remove it.	our measurement	an affine transform has no local terms
+derivatives/bfdf/README.md	`AffineMicrometer` and `AffinePixel` go from bright field to dark field, `InverseAffine...` go back.	how the dataset is built	bfdf/bids.py, forms()
+derivatives/bfdf/README.md	`Direction` and `PixelCenter` say exactly how.	how the dataset is built	bfdf/bids.py
+derivatives/bfdf/README.md	`NeuroglancerMatrixDarkFieldSource` is the `matrix` of the source transform (axes c, y, x) that shows the dark-field image on the bright-field image, with the bright-field pixel size as `outputDimensions`.	our measurement	tested with single marked pixels in Neuroglancer
+derivatives/bfdf/README.md	`OMEZarr06Affine` is the matrix (axes c, y, x, micrometers) for a scene of OME-Zarr 0.6.	specification	OME-Zarr 0.6, transformations of type affine
+derivatives/bfdf/README.md	The images are OME-Zarr 0.5, which cannot hold such a transform.	specification	OME-Zarr 0.5: only scale and translation
+derivatives/bfdf/README.md	101 transform files, one for each bright-field image that has a dark-field image.	count	101 pairs in bfdf/out/fit.json: 102 bright-field images less section 29
+derivatives/bfdf/README.md	`transforms.tsv` lists it for every pair, with a word for the quality.	how the dataset is built	bfdf/bids.py
+derivatives/bfdf/README.md	In the typical good pair, half of these places are within 1.4 pixels (0.6 um).	our measurement	bfdf/fit.py: median over the good pairs of the median error
+derivatives/bfdf/README.md	In 96 of the 101 pairs, 90 % are within 5 pixels (2.2 um).	our measurement	bfdf/fit.py: 82 good, 13 good by halves, 1 good outside the scan fault
+derivatives/bfdf/README.md	In 13 of them this holds only with the transform of each half (`good by halves` in `transforms.tsv`); with the transform of the whole slide it is 5 to 14 pixels.	our measurement	bfdf/out/fit.json, p90_px of the whole slide: 5.06 to 13.57
+derivatives/bfdf/README.md	In section 16 it holds only outside the scan fault.	our measurement	bfdf/fit.py, FAULT
+derivatives/bfdf/README.md	**The transforms are automatic, and no person has checked them.	how the dataset is built	bfdf/README.md
+derivatives/bfdf/README.md	Pairs that a person checks later will be named here.	how the dataset is built	plan
+derivatives/bfdf/README.md	| Transform | Quality | Half within (pixels) | 90 % within (pixels) |	our measurement	bfdf/fit.py
+derivatives/bfdf/README.md	| `sub-MR243_sample-c19s16_stain-FS` | good outside the scan fault | 2.2 | 3.58 |	our measurement	bfdf/fit.py
+derivatives/bfdf/README.md	| `sub-MR243_sample-c19s24_stain-FS_run-1` | less exact | 3.17 | 6.39 |	our measurement	bfdf/fit.py
+derivatives/bfdf/README.md	| `sub-MR243_sample-c19s33_stain-FS` | less exact | 3.33 | 5.43 |	our measurement	bfdf/fit.py
+derivatives/bfdf/README.md	| `sub-MR243_sample-c19s37_stain-FS` | less exact | 5.0 | 8.16 |	our measurement	bfdf/fit.py
+derivatives/bfdf/README.md	| `sub-MR243_sample-c19s39_stain-FS` | less exact | 3.13 | 5.54 |	our measurement	bfdf/fit.py
+derivatives/bfdf/README.md	| `sub-MR243_sample-c19s53_stain-FS` | left half of the image only | 1.56 | 2.88 |	our measurement	bfdf/fit.py
+derivatives/bfdf/README.md	**Section 53:** only the left half of the image has a transform.	our measurement	bfdf/fit.py: left half 90 % within 2.9 px, right half 10.7 px
+derivatives/bfdf/README.md	In the right half of the image, a strip along the midline lies differently from the rest in the two scans, so one transform does not fit.	our measurement	error map of section 53
+derivatives/bfdf/README.md	**Section 16:** the dark-field scan has a fault.	our measurement	the seam is in the dark-field pixels at x = 50790 to 76741 (rows 11905 to 11871); the bright field has none
+derivatives/bfdf/README.md	The block at the top right is displaced by 116 pixels (51 um), and the transform does not hold there.	our measurement	83 windows in the block: shift 2.3, 115.9 px; bfdf/fit.py
+derivatives/bfdf/README.md	`ScanFault` in the file gives the area.	how the dataset is built	bfdf/bids.py

@@ -1,0 +1,86 @@
+# BIDS study for DANDI:001762
+
+`make_bids.py` builds the folder that is uploaded: names, side files, tables, README files. Stores are hard-linked, so **never edit a store inside the study folder**.
+
+## Run
+
+```bash
+export STACK_DIR=/path/to/data
+python make_bids.py OUT --part bfdf=$STACK_DIR/bfdf/out/bids --part atlas=$STACK_DIR/atlas/out/bids
+```
+
+- Leave out a `--part` that is not finished. The README of the study names only the parts that are there.
+- `--partial` takes only the slides that are converted. `--stubs` makes all 253 names with empty stores, to check names and tables. **Never upload a study made with `--stubs`.**
+- The build stops if a slide is missing, or if its size, pixel size, checksum of the source or JPEG XL setting is not the expected one.
+
+## Check before an upload
+
+```bash
+pip install 'dandi[zarr]==0.86.0' bids-validator-deno==3.1.1 ../convert/codec
+bids-validator-deno OUT
+bids-validator-deno OUT/rawbids      # by itself: the check of the study does not look inside rawbids
+python statements.py OUT             # every sentence of the README files has a source in statements.tsv
+dandi validate OUT                   # OUT needs a dandiset.yaml
+python check_study.py OUT names.tsv CHECKS    # reads every file: images, checksums, private strings
+```
+
+Without the package in `convert/codec`, `dandi` can't open the images and refuses them.
+
+## Work in progress
+
+`NOTICE` in `make_bids.py` is the first line of the study README, of `rawbids/README.md` and of the DANDI description. For a published version, set it to `''` and run both scripts again.
+
+## Names
+
+`plan()` in `make_bids.py` holds all rules, with one line for each exception. `make_bids.py --names names.tsv` writes the table of old and new names.
+
+## Derivative datasets of `bfdf/` and `atlas/`
+
+Each is a folder with `dataset_description.json` (`Name`, `BIDSVersion` 1.11.2, `DatasetType` derivative, `License`, `GeneratedBy` with `Version` and `CodeURL`, `SourceDatasets` with `../../rawbids/`), a `README.md`, and files under `sub-MR243/micr/`. The build adds the authors and the funding.
+
+Names repeat the sample, stain, run and chunk of the image. Tracer files that belong to one of the two modes say so with `acq-BF` or `acq-DF`:
+
+```
+sub-MR243_sample-c19s13_stain-FS_chunk-02_from-BF_to-DF_mode-image_xfm.json
+sub-MR243_sample-c19s13_acq-BF_stain-FS_chunk-02_seg-CHARMSARM_dseg.ome.zarr
+sub-MR243_sample-c09s12_stain-nissl_seg-CHARMSARM_dseg.ome.zarr
+```
+
+The build stops if a name has no image. `atlas/out/bids/stack.tsv` (columns `slide`, `depth_mm`, `depth_sd_mm`) gives the positions for `derivatives/stack/`.
+
+## Upload
+
+The dandiset is open: **every file is public as soon as it is there.** `upload.py` does all steps and can be started again after a stop with the same command. Files that are already there and right are skipped.
+
+| Step | What it does |
+|---|---|
+| `ready` | the repository is public and has the tag of this version, the codec works, contact and token are set, the checksum lists belong to this study |
+| `people` | authors and funders on the page, with "Upload in progress; not all files are here yet." |
+| `small` | writes `dandiset.yaml` into the study, sends README files, tables and JSON files |
+| `first` | sends the image of the README example, opens it from DANDI and compares the pixels |
+| `rest` | sends everything else, never with `--sync` |
+| `compare` | number, sizes and checksums of all items on DANDI against the lists |
+| `page` | the full text of the page; refused as long as DANDI does not hold everything |
+
+```bash
+export STACK_DIR=... CONTACT_EMAIL=... DANDI_TOKEN_FILE=...    # the file holds the token and nothing else
+python upload.py OUT CHECKS                  # checks and plan; sends nothing
+python upload.py OUT CHECKS --go             # everything; --until first stops after the test image
+```
+
+`CHECKS` is a folder with `sha256sums.txt` (every file) and `zarr_checksums.tsv` (path, dandi_zarr_checksum, files, bytes for each OME-Zarr), made by `check_study.py`. Make them again after each build. Use the environment of "Check before an upload", with `pip install fsspec aiohttp`. As a batch job, 8 cores and 16 GB are enough. Remove `dandiset.yaml` from the study only after the upload.
+
+## DANDI page
+
+```bash
+export CONTACT_EMAIL=...                        # address of the contact person
+python dandi_metadata.py OUT upload             # writes the proposal and the differences from the page; sends nothing
+export DANDI_API_KEY=...
+python dandi_metadata.py OUT upload --checks CHECKS --apply     # shows the differences, sends them, reads the page again and compares
+```
+
+**Before the upload**, `python dandi_metadata.py --people-only upload [--apply]` works without a study. It changes only the authors and funders, and puts the notice and "Upload in progress" in front of the present description.
+
+**Allineate.** `ALLINEATE_OPENS` in `dandi_metadata.py` says whether https://sensein.group/allineate/ can open these files. Set it to `True` only after this check on the public page, not on a test copy: open one Nissl, one bright-field and one dark-field slide from the DANDI archive, zoom in to full resolution, and compare the colors with the README example in Python.
+
+The full run changes only name, description, contributors, subject, keywords and related resources. The numbers in the description are counted in `OUT`. `--apply` stops if a slide or a part is missing, if DANDI does not hold the whole study, if somebody changed the page in the meantime, or if the contact or the token is not set. The scripts repository is listed only when it is public.

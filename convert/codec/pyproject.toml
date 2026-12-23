@@ -1,0 +1,8 @@
+[project]
+name = "zarr-jpegxl"
+version = "0.0.1"
+dependencies = ["zarr>=3", "imagecodecs"]
+[project.entry-points."zarr.codecs"]
+jpegxl = "zarr_jpegxl:JpegXL"
+[tool.setuptools]
+packages = ["zarr_jpegxl"]
