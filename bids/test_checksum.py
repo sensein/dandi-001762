@@ -93,6 +93,20 @@ class Checksum(unittest.TestCase):
         d, text = s.replaced(deferred=False); s.assertIn('checksum not computed yet', text)
         with s.assertRaisesRegex(AssertionError, 'other checksum'): s.replaced(after='e' * 32 + '-2--9')
 
+    def test_delete_that_worked_with_an_error(s):
+        from requests import HTTPError
+        def error(code, text): return HTTPError(text, response=mock.Mock(status_code=code))
+        for some in (1, 2):      # all files or only the first are gone when the error comes
+            with s.subTest(some):
+                F = {**s.N, '0/c/0/0/1': b'a', '0/c/0/0/2': b'b'}; d = s.dandi(F); calls = []
+                def delete(url, json):
+                    calls.append([x['path'] for x in json])
+                    if len(calls) == 1: d.delete(url, json[:3 - some]); raise error(400, '["File zarr/id/0/c/0/0/1 does not exist."]')
+                    d.delete(url, json)
+                replace.delete(mock.Mock(delete=delete), Z, 'id', ['0/c/0/0/1', '0/c/0/0/2']); s.assertEqual(d.files, s.N); s.assertEqual(calls[1:], [['0/c/0/0/2']] if some == 2 else [])
+        for code, text in ((400, 'other'), (403, 'does not exist'), (500, 'Server Error')):
+            with s.assertRaises(HTTPError): replace.delete(mock.Mock(delete=mock.Mock(side_effect=error(code, text))), Z, 'id', ['0/c/0/0/1'])
+
 
 def d_client(d): return mock.Mock(get=d.get, post=d.post, delete=d.delete)
 
