@@ -130,7 +130,7 @@ def main():
     if why: sys.exit('Nothing sent: the study is not complete.')
     if f is not None:
         if not a.checks: sys.exit('Nothing sent: give --checks.')
-        ok, text = remote.compare(a.paths[0], a.checks, a.api); print('\n' + text)
+        s, text = remote.compare(a.paths[0], a.checks, a.api); ok = s == remote.RIGHT; print('\n' + text)
         if not ok: sys.exit('Nothing sent: DANDI does not hold the whole study.')
     if not D: print('\nThe page has these values already.'); return
     if email == NOBODY: sys.exit('Nothing sent: CONTACT_EMAIL is not set.')

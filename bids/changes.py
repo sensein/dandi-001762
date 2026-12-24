@@ -12,30 +12,16 @@ Works like "dandi upload --existing refresh": inside an OME-Zarr only files that
 deleted from it. A single file is sent if its checksum differs and its date is later than the date on DANDI.
 The end code is 0 only if no pixel file changes and nothing is deleted (see --packed), nothing is skipped, and nobody else changed a file or the page. Needs many cores: every file is read.
 """
-import argparse, collections, datetime, hashlib, json, os, sys, time, urllib.error, urllib.request
+import argparse, collections, datetime, json, os, sys
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import remote
 from dandi_metadata import same
-
-
-def get(url):
-    for i in range(6):
-        try: return json.load(urllib.request.urlopen(url, timeout=120))
-        except (urllib.error.URLError, TimeoutError, ConnectionError):
-            if i == 5: raise
-            time.sleep(5 * 2**i)
+from remote import digest, get
 
 
 def inside(a):
     """{path: MD5} of one OME-Zarr on DANDI"""
-    p, z = a; url = f'{remote.API}/zarr/{z}/files/?limit=1000'; F = {}
-    while url: r = get(url); url = r['next']; F.update({f"{p}/{x['Key']}": x['ETag'].strip('"') for x in r['results']})
-    return F
-
-
-def digest(a):
-    p, kind = a
-    with open(p, 'rb') as f: return hashlib.file_digest(f, kind).hexdigest()
+    p, z = a; return {f'{p}/{k}': m for k, (_, m) in remote.listing(z).items()}
 
 
 if __name__ == '__main__':

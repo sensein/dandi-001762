@@ -71,13 +71,16 @@ def shards(a, only='', path=None):
     if path: send(a.study, [path])
 
 
-def compare(a, minutes=120):
-    t = time.time()
-    while True:                                                                # DANDI works out the checksums some time after the upload
-        ok, text = remote.compare(a.study, a.checks); print(text, flush=True)
-        if ok or 'without a checksum yet' not in text or any(w in text for w in ('missing', 'another')) or time.time() - t > minutes * 60: break
-        time.sleep(300)
-    if not ok: sys.exit('DANDI does not hold the whole study yet. Start again.')
+def compare(a):
+    s, text = remote.compare(a.study, a.checks); print(text, flush=True)
+    if s == remote.WRONG: sys.exit('DANDI does not hold the whole study yet. Start again.')
+    if s == remote.WAITING: print('Not validated yet: run "remote.py STUDY CHECKS" later, until it says "Complete."')
+
+
+def one(a):
+    shards(a, f'^{re.escape(a.one)}$', a.one); s = remote.state(f'{a.study}/{a.one}', remote.assets()[a.one], E[a.one])
+    if s == remote.WRONG: sys.exit(f'{a.one}: size, checksum or files on DANDI are not right.')
+    print(f'{a.one}: ' + ('size and checksum on DANDI are right.' if s == remote.RIGHT else 'not validated yet, all files are on DANDI with the right size and MD5.'))
 
 
 if __name__ == '__main__':
@@ -89,7 +92,7 @@ if __name__ == '__main__':
     if not ok: sys.exit('Nothing sent.')
     y = a.study + '/dandiset.yaml'; out = a.checks + '/page'
     if not os.path.exists(y): open(y, 'w').write(f'identifier: DANDI:{remote.ID}\n')
-    if a.one: shards(a, f'^{re.escape(a.one)}$', a.one); ok = remote.assets()[a.one][:2] == E[a.one]; print(f'{a.one}: size and checksum on DANDI are ' + ('right.' if ok else 'not right, or not ready yet.')); sys.exit(not ok)
+    if a.one: one(a); sys.exit()
     meta = [sys.executable, HERE + '/dandi_metadata.py']
     do = dict(ready=lambda: None, people=lambda: run(*meta, '--people-only', out, '--apply'), small=lambda: send(a.study, small(a.study)), shards=lambda: shards(a), first=lambda: first_image(a), rest=lambda: send(a.study, ['rawbids', 'derivatives']),
               compare=lambda: compare(a), page=lambda: run(*meta, a.study, out, '--checks', a.checks, '--apply'))
