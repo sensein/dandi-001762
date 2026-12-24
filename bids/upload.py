@@ -74,13 +74,13 @@ def shards(a, only='', path=None):
 def compare(a):
     s, text = remote.compare(a.study, a.checks); print(text, flush=True)
     if s == remote.WRONG: sys.exit('DANDI does not hold the whole study yet. Start again.')
-    if s == remote.WAITING: print('Not validated yet: run "remote.py STUDY CHECKS" later, until it says "Complete."')
+    if s == remote.WAITING: print('Checksum not computed yet: run "remote.py STUDY CHECKS" later, until it says "Complete."')
 
 
 def one(a):
     shards(a, f'^{re.escape(a.one)}$', a.one); s = remote.state(f'{a.study}/{a.one}', remote.assets()[a.one], E[a.one])
     if s == remote.WRONG: sys.exit(f'{a.one}: size, checksum or files on DANDI are not right.')
-    print(f'{a.one}: ' + ('size and checksum on DANDI are right.' if s == remote.RIGHT else 'not validated yet, all files are on DANDI with the right size and MD5.'))
+    print(f'{a.one}: ' + ('size and checksum on DANDI are right.' if s == remote.RIGHT else 'checksum not computed yet, all files are on DANDI with the right size and MD5.'))
 
 
 if __name__ == '__main__':

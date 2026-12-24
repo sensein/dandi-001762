@@ -11,7 +11,7 @@ shards with new names, then the first shard, whose name both the old and the new
 zarr.json use, and right after it the zarr.json that says how to read it. S3 shows a file only
 when all of it is there. Old shards that nothing uses any more are deleted at the end, when all levels are new. To go back, swap NEW and OLD.
 Can be started again after a stop. Run "dandi upload" on the same files afterwards: it finds them and only writes their size and checksum into the DANDI metadata.
-DANDI may work out the checksum of an image only an hour later. Then its files are compared by MD5, the line says "not validated yet", and the script goes on. A checksum that is there and differs is an error.
+DANDI computes the checksum of an image in a background task, sometimes an hour later. Until then its files are compared by MD5, the line says "checksum not computed yet", and the script goes on. A checksum that is there and differs is an error.
 Needs dandi 0.86.0, and with --go the environment variable DANDI_API_KEY.
 """
 import argparse, base64, csv, os, re, sys, time
@@ -61,7 +61,7 @@ def replace(client, storage, z, zarr, new, send, gone, want):
         if r['status'] == 'Complete' or r['checksum'] or r.get('ingestion_deferred_until'): break
         time.sleep(5)
     assert r['checksum'] == want or not r['checksum'] and r['status'] != 'Complete', f'{z}: other checksum on DANDI'
-    return f"{z}: {sum(map(len, send.values()))} files sent in {done - start:.0f} s, {count} old shards deleted, a level was broken for at most {gap:.1f} s, DANDI: {'checksum right' if r['checksum'] else 'not validated yet'}"
+    return f"{z}: {sum(map(len, send.values()))} files sent in {done - start:.0f} s, {count} old shards deleted, a level was broken for at most {gap:.1f} s, DANDI: {'checksum right' if r['checksum'] else 'checksum not computed yet'}"
 
 
 if __name__ == '__main__':

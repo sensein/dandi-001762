@@ -2,14 +2,14 @@
 
     remote.py STUDY CHECKS      CHECKS = folder with sha256sums.txt and zarr_checksums.tsv of this build
 
-DANDI works out size and checksum of an item some time after the upload, for an OME-Zarr that was sent twice about one hour later. The files can be read before that.
-An item without a checksum is "not validated yet" if all its files are on DANDI with the right size and MD5, and nothing else is there. The end code is 0 only if every checksum is there and right.
+DANDI computes size and checksum of an image in a background task after the upload; its files can be read all the time.
+An item without a checksum is reported as "checksum not computed yet" if all its files are on DANDI with the right size and MD5, and nothing else is there. The end code is 0 only if every checksum is there and right.
 """
 import csv, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 API = 'https://api.dandiarchive.org/api'; ID = '001762'
-RIGHT, WAITING, WRONG = 'right', 'not validated yet', 'wrong'
+RIGHT, WAITING, WRONG = 'right', 'checksum not computed yet', 'wrong'
 
 
 def get(url):
@@ -78,8 +78,8 @@ def compare(study, checks, api=API):
     """(RIGHT, WAITING or WRONG for the whole study, report)"""
     E, A = expected(study, checks), assets(api); miss = sorted(set(E) - set(A)); more = sorted(set(A) - set(E)); both = sorted(set(E) & set(A)); S = {p: state(f'{study}/{p}', A[p], E[p], api) for p in both}
     wait = [p for p in both if S[p] == WAITING]; wrong = [p for p in both if S[p] == WRONG]; size = [p for p in wrong if A[p][1] and A[p][0] != E[p][0]]; other = [p for p in wrong if A[p][1] and p not in size]; part = [p for p in wrong if not A[p][1]]
-    t = [f'{len(both)} of {len(E)} items are on DANDI, {len(both) - len(wait) - len(wrong)} with the right size and checksum'] + [f'{len(v)} {k}: {v[:3]}' for k, v in (('missing', miss), ('not in the study', more), ('with another size', size), ('with another checksum', other), ('without a checksum, and with missing or other files', part), ('not validated yet, all files are there and right', wait)) if v]
+    t = [f'{len(both)} of {len(E)} items are on DANDI, {len(both) - len(wait) - len(wrong)} with the right size and checksum'] + [f'{len(v)} {k}: {v[:3]}' for k, v in (('missing', miss), ('not in the study', more), ('with another size', size), ('with another checksum', other), ('without a checksum, and with missing or other files', part), ('with "checksum not computed yet", all files are there and right', wait)) if v]
     return WRONG if miss or more or wrong else WAITING if wait else RIGHT, '\n'.join(t)
 
 
-if __name__ == '__main__': s, text = compare(sys.argv[1], sys.argv[2]); print(text); print({RIGHT: 'Complete.', WAITING: 'Not validated yet.', WRONG: 'Not complete.'}[s]); sys.exit(s != RIGHT)
+if __name__ == '__main__': s, text = compare(sys.argv[1], sys.argv[2]); print(text); print({RIGHT: 'Complete.', WAITING: 'Checksum not computed yet.', WRONG: 'Not complete.'}[s]); sys.exit(s != RIGHT)
