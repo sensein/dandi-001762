@@ -14,7 +14,7 @@ Can be started again after a stop. Run "dandi upload" on the same files afterwar
 DANDI computes the checksum of an image in a background task, sometimes an hour later. Until then its files are compared by MD5, the line says "checksum not computed yet", and the script goes on. A checksum that is there and differs is an error.
 Needs dandi 0.86.0, and with --go the environment variable DANDI_API_KEY.
 """
-import argparse, base64, csv, os, re, sys, time
+import argparse, base64, csv, os, re, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import remote
@@ -35,6 +35,24 @@ def plan(z, zarr, new, old):
     return send, gone
 
 
+ONE_DELETE = threading.Lock()      # several at a time are too much for the server
+
+
+def delete(client, z, zarr, paths):
+    """DANDI may delete files and still answer with an error. The client asks again and hears that a file does not exist: then only what is still there is deleted"""
+    from requests import HTTPError
+    for i in range(0, len(paths), 100):
+        todo = paths[i:i + 100]
+        for n in range(5):
+            try:
+                with ONE_DELETE: client.delete(f'/zarr/{zarr}/files/', json=[dict(path=p) for p in todo])
+                break
+            except HTTPError as e:
+                if n == 4 or e.response is None or e.response.status_code != 400 or 'does not exist' not in str(e): raise
+            far = {p[len(z) + 1:] for p in inside((z, zarr))}; todo = [p for p in todo if p in far]
+            if not todo: break
+
+
 def replace(client, storage, z, zarr, new, send, gone, want):
     from dandi.files.zarr import UploadItem, UploadStatus, _upload_zarr_file
     def put(p, md5):
@@ -48,12 +66,12 @@ def replace(client, storage, z, zarr, new, send, gone, want):
     def level(todo):
         t = [put(*x) for x in todo[-2:]] if len(todo) < 3 else [*ex2.map(lambda x: put(*x), todo[:-2]), *(put(*x) for x in todo[-2:])]
         first = todo[0][0].split('/')[0] + '/c/0/0/0'
-        if first in gone: client.delete(f'/zarr/{zarr}/files/', json=[dict(path=first)]); gone.remove(first); t.append(time.time())      # going back: the old zarr.json would take it for its own first shard
+        if first in gone: delete(client, z, zarr, [first]); gone.remove(first); t.append(time.time())      # going back: the old zarr.json would take it for its own first shard
         return t[-1] - t[-2] if len(t) > 1 else 0
     start, count = time.time(), len(gone)
     with ThreadPoolExecutor(6) as ex, ThreadPoolExecutor(6) as ex2: gap = max(ex.map(level, send.values()), default=0)
     done = time.time()
-    for i in range(0, len(gone), 100): client.delete(f'/zarr/{zarr}/files/', json=[dict(path=p) for p in gone[i:i + 100]])
+    delete(client, z, zarr, gone)
     if send or gone or client.get(f'/zarr/{zarr}/')['status'] == 'Pending': client.post(f'/zarr/{zarr}/finalize/')
     left = plan(z, zarr, new, new); assert left == ({}, []), f'{z}: not complete: {left}'
     for i in range(120):
