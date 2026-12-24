@@ -14,5 +14,5 @@ jobs:
         with:
           python-version: '3.13'
       - run: pip install 'dandi[zarr]==0.86.0'
-      - run: python -W ignore -m unittest -v test_validation
+      - run: python -W ignore -m unittest -v test_checksum
         working-directory: bids

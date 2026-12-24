@@ -1,6 +1,6 @@
-"""What the upload scripts do with an image that DANDI has not validated yet. Uses a stand-in for DANDI and sends nothing.
+"""What the upload scripts do with an image whose checksum DANDI has not computed yet. Uses a stand-in for DANDI and sends nothing.
 
-    python -m unittest test_validation
+    python -m unittest test_checksum
 """
 import argparse, contextlib, hashlib, io, os, tempfile, unittest
 from unittest import mock
@@ -37,7 +37,7 @@ class Dandi:
     def put(s, storage, _, path, item): s.files[path] = open(item.filepath, 'rb').read(); assert md5(s.files[path]) == item.digest; return mock.Mock(status=UploadStatus.SUCCESS)
 
 
-class Validation(unittest.TestCase):
+class Checksum(unittest.TestCase):
     def setUp(s):
         t = tempfile.TemporaryDirectory(); s.addCleanup(t.cleanup); s.new, s.old, s.checks = (f'{t.name}/{k}' for k in ('new', 'old', 'checks')); os.mkdir(s.checks)
         s.N = {'0/zarr.json': b'{"new": 1}', '0/c/0/0/0': b'all pixels'}; s.O = {'0/zarr.json': b'{"old": 1}', '0/c/0/0/0': b'all', '0/c/0/0/1': b'pixels'}
@@ -55,7 +55,7 @@ class Validation(unittest.TestCase):
 
     def test_right(s): s.dandi(s.N, SUM); s.assertEqual(s.compare()[0], remote.RIGHT)
 
-    def test_waiting(s): s.dandi(s.N); state, text = s.compare(); s.assertEqual(state, remote.WAITING); s.assertIn('1 not validated yet', text); s.assertNotIn('another', text)
+    def test_waiting(s): s.dandi(s.N); state, text = s.compare(); s.assertEqual(state, remote.WAITING); s.assertIn('1 with "checksum not computed yet"', text); s.assertNotIn('another', text)
 
     def test_other_checksum(s): s.dandi(s.N, 'e' * 32 + '-2--9'); state, text = s.compare(); s.assertEqual(state, remote.WRONG); s.assertIn('with another checksum', text)
 
@@ -70,14 +70,14 @@ class Validation(unittest.TestCase):
     def test_upload_goes_on(s):
         out = io.StringIO()
         with contextlib.redirect_stdout(out): s.dandi(s.N); upload.compare(s.a)
-        s.assertIn('Not validated yet', out.getvalue())
+        s.assertIn('Checksum not computed yet', out.getvalue())
         s.dandi(s.N, 'e' * 32 + '-2--9')
         with contextlib.redirect_stdout(out), s.assertRaises(SystemExit): upload.compare(s.a)
 
     def test_upload_one(s):
         out = io.StringIO()
         with mock.patch.object(upload, 'shards'), contextlib.redirect_stdout(out):
-            s.dandi(s.N); upload.one(s.a); s.assertIn('not validated yet', out.getvalue())
+            s.dandi(s.N); upload.one(s.a); s.assertIn('checksum not computed yet', out.getvalue())
             s.dandi(s.N, SUM); upload.one(s.a); s.assertIn('are right', out.getvalue())
             for d in (dict(checksum='e' * 32 + '-2--9'), dict(files=s.O)):
                 s.dandi(**{'files': s.N, **d})
@@ -89,8 +89,8 @@ class Validation(unittest.TestCase):
 
     def test_replace(s):
         d, text = s.replaced(after=SUM); s.assertEqual(d.files, s.N); s.assertIn('checksum right', text)
-        d, text = s.replaced(); s.assertEqual(d.files, s.N); s.assertIn('not validated yet', text); s.assertEqual(d.asked, 1)      # no waiting when DANDI says that it comes later
-        d, text = s.replaced(deferred=False); s.assertIn('not validated yet', text)
+        d, text = s.replaced(); s.assertEqual(d.files, s.N); s.assertIn('checksum not computed yet', text); s.assertEqual(d.asked, 1)      # no waiting when DANDI says that it comes later
+        d, text = s.replaced(deferred=False); s.assertIn('checksum not computed yet', text)
         with s.assertRaisesRegex(AssertionError, 'other checksum'): s.replaced(after='e' * 32 + '-2--9')
 
 
