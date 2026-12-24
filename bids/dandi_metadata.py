@@ -20,7 +20,7 @@ FIELDS = ('name', 'description', 'contributor', 'about', 'keywords', 'relatedRes
 ORCID = {'Satrajit Ghosh': '0000-0002-5312-6729', 'Kabilar Gunalan': '0000-0001-6964-4865', 'Chiara Maffei': '0000-0002-3837-0635'}      # those already used on DANDI
 ALLINEATE = 'https://sensein.group/allineate/'
 # Set to True only after a slide of this dataset was opened on that public page (see README.md). It changes one sentence of the description and the name of the resource.
-ALLINEATE_OPENS = False
+ALLINEATE_OPENS = True
 if ALLINEATE_OPENS: ALLINEATE += '?data=001762'      # lists the images of this dandiset; ?data=001762/<path> opens one
 OBO = 'http://purl.obolibrary.org/obo/'
 
