@@ -89,7 +89,7 @@ The dandiset is open: **every file is public as soon as it is there.** `upload.p
 | `small` | writes `dandiset.yaml` into the study, sends README files, tables and JSON files |
 | `first` | sends the image of the README example, opens it from DANDI and compares the pixels |
 | `rest` | sends everything else, never with `--sync` |
-| `compare` | number, sizes and checksums of all items on DANDI against the lists |
+| `compare` | number, sizes and checksums of all items on DANDI against the lists; goes on if items are only "not validated yet" |
 | `page` | the full text of the page; refused as long as DANDI does not hold everything |
 
 ```bash
@@ -111,6 +111,8 @@ python changes.py OUT06 changes.tsv --before OUT --page CHECKS/page/dandiset_met
 `OUT` is the study of the last upload. The script sends nothing. It stops with an error if a pixel file would change, if a file would be deleted, or if somebody else changed a file or the page. Run it again right before the upload.
 
 If the shards change too, use `changes.py ... --packed` and `upload.py PACKED CHECKS_PACKED --before OUT06 --go`. `replace.py` then sends each level in this order: new shards, first shard, `zarr.json`. Old shards are deleted at the end. A level is broken only between its first shard and its `zarr.json`. `--one IMAGE` does this for one image and stops. A page that was open before must be loaded again.
+
+**Not validated yet.** DANDI works out size and checksum of an image after the upload, sometimes an hour later. The files can be read before that. For such an image the scripts compare size and MD5 of every file, say "not validated yet" and go on. A checksum that is there and differs is an error. At the end, run `python remote.py STUDY CHECKS` until it says "Complete.": only then all checksums are there and right. The step `page` waits for this too: start it again then.
 
 **The way back.** Shards: `replace.py OUT06 PACKED CHECKS06 --go`, then `upload.py` with OUT06. Metadata only: keep the old files that `changes.tsv` lists:
 
