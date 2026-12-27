@@ -1,6 +1,6 @@
 #!/bin/bash
 # Downloads the templates and atlases into $STACK_DIR/atlas/templates. Needs curl, tar, git and python3.
-set -eu; T=$STACK_DIR/atlas/templates; mkdir -p $T/linc/dandi $T/nmt $T/bican/ontology; cd $T
+set -euo pipefail; T=$STACK_DIR/atlas/templates; mkdir -p $T/linc/dandi $T/nmt $T/bican/ontology; cd $T
 API=https://api.dandiarchive.org/api
 python3 - "$API" <<'P' | while IFS=$'\t' read -r id name; do [ -s "linc/dandi/$name" ] || curl -sfL -o "linc/dandi/$name" "$API/assets/$id/download/"; done
 import json,sys,urllib.request
