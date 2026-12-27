@@ -33,7 +33,8 @@ def split(b,n,m):
     cen=ndi.center_of_mass(m,l,range(1,k+1)); big=ar.max()/tot
     if nis and n==40:
         yy,xx=np.mgrid[:H,:W]; h=m&(xx>.36*W)&(xx<.645*W)&(yy>.52*H); q=ndi.label(h)[0]; h=q==(np.argmax(np.bincount(q.ravel())[1:])+1)
-        r=m&~h; r=ndi.label(r)[0]; n_=np.bincount(r.ravel()); r=(r>0)&(n_[r]>4000); return {'R':r&(xx<W/2),'L':r&(xx>=W/2),'H':h}
+        r=m&~h; r=ndi.label(r)[0]; n_=np.bincount(r.ravel()); r=(r>0)&(n_[r]>4000); 
+        from split40 import split40; H_,R_,L_,_=split40(cv2.imread(globals()['R']+b+'.png'),m,h,r); return {'R':R_,'L':L_,'H':H_}      # cut along the gap, not a box
     if big>.72: return {'W':m}
     col=m.sum(0).astype(float); c=slice(int(.35*W),int(.65*W)); mid=c.start+int(np.median(np.flatnonzero(col[c]==col[c].min()))); 
     A=np.zeros_like(m); 

@@ -33,6 +33,27 @@ Run all steps from this folder: they read and write `../out`, `../reduced` and `
 
 For the comparison with a direct alignment to the BICAN template: `mac25.py`, `maclabels.py`, `warp3d.py mac volc mac`, `res2d.py mac 1.5 .4`, `eval2.py linc mac`. The direct way was worse for the midbrain nuclei, so it is not used.
 
+## Label store (0.3.0)
+
+One OME-Zarr 0.6 file with CHARM and SARM, D99 v2 and HOMBA on every section. It takes the place of the maps of step 9. Every tissue pixel gets the region the atlas has there; how far to trust it is separate data. The sections follow their sample numbers. In ten groups the images suggest another order, and the labels say so.
+
+These steps start from the result of steps 1 to 7.
+
+| Step | Command | What it does |
+|---|---|---|
+| 10 | `atlas21.py nmt d99`, `homba3d.py`, `maps_vol.py` | the three atlases in the frame of the LINC template |
+| 11 | `split40.py write`, `fit40.py lincC 1.5 .4`, `add29.py lincD 3 .8`, `add46.py lincD 3 .8`, `bf_pieces.py` (GPU) | sections that the steps before could not fit |
+| 12 | `order.py`, `order_test.py`, `order_flags.py`, `sections_table.py`; `pairs2*.py`, `depth2*.py`, `mac16.py`, `depth3*.py`, `order_groups.py` (GPU) | is the number order right? Evidence for each of the ten groups |
+| 13 | `order_state.py set number all`, `refit.py lincC 1.5 .4`, then `res2d.py` as in step 7 (GPU) | sections in number order, fitted again. `redo_groups.sh` does this for single groups |
+| 14 | `get_bfdf.py`, `published.py` | transforms, checksums and texts that are on DANDI now |
+| 15 | `full_run.sh STORE_FOLDER` | maps, store, table of the sections, checks and pictures |
+| 16 | `dataset21.py OUT STORE_FOLDER TIMES.json COMMIT`, `prov_check.py DATASET SCHEMA CONTEXT` | tables, texts and provenance after the draft of BIDS (BEP028) |
+| 17 | `upload_plan.py OUT STORE.ome.zarr PLAN.tsv` | what an upload would add, replace and remove. It changes nothing |
+
+- `../out/sections_in.tsv` is the table of step 12 with the flags; `../out/order_groups.tsv` is the table of the ten groups.
+- `TIMES.json` holds the start and end of each step, for the provenance: `{"write": {"start": "...", "end": "..."}}`.
+- The verdicts in `order_groups.py` were set by reading the results, not computed by the script.
+
 `grid.py` makes the pictures on which outlines were drawn; `figure.py` makes pictures of the result with title and legend; `states.py` writes Neuroglancer states.
 
 ## Templates and licenses
@@ -41,6 +62,8 @@ For the comparison with a direct alignment to the BICAN template: `mac25.py`, `m
 |---|---|---|
 | [LINC macaque template](https://dandiarchive.org/dandiset/001372/draft) | draft, fetched 2026-12-22 | CC BY 4.0 |
 | [NMT v2.0 symmetric](https://afni.nimh.nih.gov/NMT) with CHARM and SARM | 2.0 | CC0 1.0 by TemplateFlow; AFNI states none |
+| [NMT v2.1 symmetric](https://afni.nimh.nih.gov/NMT) with CHARM and SARM | 2.1 | AFNI states none |
+| [D99](https://afni.nimh.nih.gov/pub/dist/atlases/macaque/D99_Saleem/) | 2.0 | AFNI states none; it asks to cite Saleem et al. 2021 (doi:10.1016/j.neuroimage.2021.118759) and not to modify the labels. Names and numbers are unchanged |
 | Mac25Rhesus template and HOMBA basal ganglia, Allen Institute | 2025 | CC BY 4.0 in the files; the BALSA page lists the WU-Minn HCP terms |
 | [HOMBA ontology](https://github.com/brain-bican/harmonized_ontology_of_mammalian_brain_anatomy_ontology) | v2026-04-28 | not specified in the file |
 
