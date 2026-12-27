@@ -90,7 +90,7 @@ def prov(times,commit):
             [us, an], [MACT, MACA, NMT, T2, XF])
     hom = out('homba', 'HOMBA basal ganglia on the LINC template', a)
 
-    a = act('pieces', 'Find the tissue and its pieces', 'python reduce.py 10; python masks.py; python bf2df.py; python pieces.py; python split40.py write',
+    a = act('pieces', 'Find the tissue and its pieces', 'python reduce.py 10; python masks.py; python bf2df.py; python pieces.py',
             'Small copies of the images, the tissue on them, and its pieces: halves of the brain, whole sections, hindbrain. Also a coarse fit of bright field to dark field at 56 um.',
             [us, an], ['bids:raw:.'])
     pieces = out('pieces', 'Pieces of tissue with a gray and white contrast', a)
