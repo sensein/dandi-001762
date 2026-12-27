@@ -206,7 +206,7 @@ EXCEPTIONS
 - Tissue up to 1.25 mm outside the labels of the atlas has the nearest label.
 - The 3-D warp to the template was computed while eight of the ten groups stood at the place that the images suggest. After they were moved to number order, only their depth and their fit in the plane were computed again.
 - The lower medulla lies below the template, and loose pieces have no place in it. In these sections all tissue is "not assigned": NOPLACE.
-- **Weak places:** in Nissl 40, borders at the side of the cortex cross white matter. The ten groups with the order in question are the other weak place.
+- **Weak places:** in Nissl 40, borders cross white matter at the side of the cortex, beside the hippocampus and at the outer edge of the thalamus. The ten groups with the order in question are the other weak place.
 - Missing tissue is not filled.
 - **Left and right are not confirmed.** They were inferred from marker holes in the tissue.
 
