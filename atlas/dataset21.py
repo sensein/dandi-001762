@@ -206,6 +206,7 @@ EXCEPTIONS
 - Tissue up to 1.25 mm outside the labels of the atlas has the nearest label.
 - The 3-D warp to the template was computed while eight of the ten groups stood at the place that the images suggest. After they were moved to number order, only their depth and their fit in the plane were computed again.
 - The lower medulla lies below the template, and loose pieces have no place in it. In these sections all tissue is "not assigned": NOPLACE.
+- **Weak places:** in Nissl 40, borders at the side of the cortex cross white matter. The ten groups with the order in question are the other weak place.
 - Missing tissue is not filled.
 - **Left and right are not confirmed.** They were inferred from marker holes in the tissue.
 
@@ -218,6 +219,21 @@ EXCEPTIONS
 ## Where they come from
 
 `prov/` holds the steps, programs and source files, with checksums. It follows the draft of BIDS for provenance (BEP028, bids-specification pull request 2099, commit {DRAFT}). This is a draft, so the released BIDS validator does not know these files yet. The names of the images of each section are in the store, with their DANDI checksums.
+
+## A new run
+
+A new run gives nearly the same labels, not the same ones: the steps on the graphics card differ a little each time. Two runs were compared, on all 152 sections.
+
+| Set | Tissue pixels that differ | Median Dice per region | Regions with Dice under 0.9 |
+|---|---|---|---|
+| `ARM` | 1.4 % | 0.985 | 30 of 672 |
+| `D99` | 1.5 % | 0.983 | 16 of 361 |
+| `HOMBA` | 0.06 % | 0.992 | 0 of 18 |
+
+- The share of pixels leaves out Nissl 40 and tracer 42. There the first run had another cut of Nissl 40, and 12 % and 20 % of the pixels differ. The other two columns hold all sections.
+- A few small regions can appear or be gone: regions 1800 and 1821 of `ARM` and region 231 of `D99` were only in one of the two runs.
+- These labels are from the second run. It used files made earlier for three parts: the small copies of the images (`reduce.py`), the downloaded atlases and templates, and the comparison with the depth of the template (`depth2.py`).
+- This is agreement between two runs, not accuracy.
 
 Scripts: https://github.com/sensein/dandi-001762, folder atlas.
 '''
