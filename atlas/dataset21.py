@@ -74,13 +74,76 @@ def prov(times,commit):
     A=[]; e=E[0]['Id']
     def act(key,label,cmd,desc,soft,used,**k):
         d=dict(Label=label,Command=cmd,Description=desc,AssociatedWith=soft,Used=used+[e],**{a:times[key][b] for a,b in(('StartedAtTime','start'),('EndedAtTime','end')) if times.get(key,{}).get(b)}); i=uid(key,d); A.append(dict(Id=i,**d)); return i
-    a=act('carryARM','Carry CHARM and SARM to the LINC template','python atlas21.py nmt','CHARM and SARM of NMT v2.1 brought to the LINC template with the published transform of DANDI:001372.',[us,an],[NMT,T2,XF]); arm=out('arm','CHARM and SARM on the LINC template',a)
-    a=act('fitD99','Fit the D99 template to NMT v2.1','python atlas21.py d99','Registration of the D99 v2.0 template to NMT v2.1 symmetric with ANTs SyN. Only the place of the atlas changes, not its names or numbers. The published transform of DANDI:001372 then brings it to the LINC template.',[us,an],[D99,NMT,T2,XF]); d99=out('d99','D99 v2 on the LINC template',a)
-    a=act('fitHOMBA','Fit the Mac25Rhesus template to NMT v2.1','python homba3d.py','Registration of Mac25Rhesus to NMT v2.1 symmetric with ANTs SyN, then the published transform of DANDI:001372. Brings the HOMBA basal ganglia to the LINC template.',[us,an],[MACT,MACA,NMT,T2,XF]); hom=out('homba','HOMBA basal ganglia on the LINC template',a)
-    a=act('depth','Set the order and depth of the sections','python order_state.py set number all','Every section gets a depth in the LINC template. The order follows the sample numbers. In ten groups the images suggest another order; that is noted in the labels.',[us],['bids:raw:.',T2]+FAs); dep=out('depth','Depth and angle of each section in the LINC template',a)
-    a=act('sectionfit','Fit each section to the template','python refit.py lincC 1.5 .4; python res2d.py lincD 3 .8; python res2d.py lincC 1.5 .4','Affine fit in the plane of the section, then a smooth bend, separately for each half of the brain and the hindbrain.',[us,pt],['bids:raw:.',dep,T2]+FAs); fit=out('fit','Fit of each section',a)
-    a=act('carry','Carry the regions onto the sections','python maps.py make 4 all','Regions of the three atlases on each section. Borders between gray and white matter follow the image where atlas and image differ a little. Missing tissue is left out, not filled.',[us],['bids:raw:.',fit,arm,d99,hom]); mp=out('maps','Region maps before they were written to the store',a)
-    a=act('write','Write the label store','python store21.py STORE all; python dataset21.py OUT STORE TIMES.json COMMIT','One OME-Zarr 0.6 with a group for each section, its tables and its sidecar. The place of the bright-field images comes from derivatives/bfdf.',[us],[mp,TERM,OBO,'bids:bfdf:.'])
+    # Each step: what it read, what it made. Times only where a step ran once, or for its last end.
+    a = act('carryARM', 'Carry CHARM and SARM to the LINC template', 'python atlas21.py nmt',
+            'CHARM and SARM of NMT v2.1 brought to the LINC template with the published transform of DANDI:001372.',
+            [us, an], [NMT, T2, XF])
+    arm = out('arm', 'CHARM and SARM on the LINC template', a)
+
+    a = act('fitD99', 'Fit the D99 template to NMT v2.1', 'python atlas21.py d99',
+            'Registration of the D99 v2.0 template to NMT v2.1 symmetric with ANTs SyN. Only the place of the atlas changes, not its names or numbers. The published transform of DANDI:001372 then brings it to the LINC template.',
+            [us, an], [D99, NMT, T2, XF])
+    d99 = out('d99', 'D99 v2 on the LINC template', a)
+
+    a = act('fitHOMBA', 'Fit the Mac25Rhesus template to NMT v2.1', 'python homba3d.py',
+            'Registration of Mac25Rhesus to NMT v2.1 symmetric with ANTs SyN, then the published transform of DANDI:001372. Brings the HOMBA basal ganglia to the LINC template.',
+            [us, an], [MACT, MACA, NMT, T2, XF])
+    hom = out('homba', 'HOMBA basal ganglia on the LINC template', a)
+
+    a = act('pieces', 'Find the tissue and its pieces', 'python reduce.py 10; python masks.py; python bf2df.py; python pieces.py; python split40.py write',
+            'Small copies of the images, the tissue on them, and its pieces: halves of the brain, whole sections, hindbrain. Also a coarse fit of bright field to dark field at 56 um.',
+            [us, an], ['bids:raw:.'])
+    pieces = out('pieces', 'Pieces of tissue with a gray and white contrast', a)
+    coarse = out('bf2df', 'Coarse transforms from bright field to dark field', a)
+
+    a = act('place', 'Find the cutting plane and the first place of each section',
+            'python fine.py C H; python place.py; python affine2d.py',
+            'Search over depths and cutting angles in the LINC template, then a smooth curve over all sections. The depth range came from an order of the sections that compares Nissl with tracer images (levels.py). Tracer 29 and the right half of Nissl 46 were placed by their neighbors (add29.py, add46.py).',
+            [us, pt], [pieces, T2] + FAs)
+    first = out('place', 'Cutting angle, first depth and affine fit of each section', a)
+
+    a = act('warp3d', 'Warp the brain to the template in 3-D',
+            'python vol3d.py; python coherent.py; python vol3d.py affc volc; python warp3d.py linc volc lincD',
+            'One volume of this brain built from its own sections, then a smooth 3-D warp to the LINC template. Every label goes through this warp. When it was computed, eight of the ten groups with a question about their order stood at the place that the images suggest. It was not computed again after they were moved.',
+            [us, pt], [pieces, first, T2] + FAs)
+    warp = out('warp3d', '3-D warp between this brain and the LINC template', a)
+
+    a = act('ordertest', 'Compare the order by number with the images',
+            'python order.py; python pairs2.py; python depth2.py; python order_groups.py ../out; python sections_in.py',
+            'Likeness of neighboring sections, and depth in the template, for the order by number and for other orders. Ten groups are in question. How sure each case is was set by reading the results, by Claude, an AI model.',
+            [us, pt], [pieces, T2] + FAs)
+    groups = out('groups', 'Ten groups of sections whose order is in question', a)
+
+    a = act('numberorder', 'Move ten groups of sections to number order', 'python order_state.py set number all',
+            'Gives the sections of the ten groups the depths of their group, sorted by sample number. Nissl 45 to 47 are spread evenly between their neighbors. All other sections keep the depth of the step before.',
+            [us], [first, groups])
+    dep = out('depth', 'Final depth of each section in the LINC template', a)
+
+    a = act('sectionfit', 'Fit each section to the template',
+            'python refit.py lincC 1.5 .4; python res2d.py lincD 3 .8; python res2d.py lincC 1.5 .4',
+            'A smooth bend in the plane of each section, after the 3-D warp, separately for each half of the brain and the hindbrain. The bend follows gray and white matter in the image. Sections that were moved got a new affine fit and a new bend. The right half of Nissl 46 has no bend, because a part of it is missing.',
+            [us, pt], [pieces, dep, warp, T2] + FAs)
+    fit = out('fit', 'Fit of each section', a)
+
+    a = act('outlines', 'Draw outlines by eye for a test',
+            'python marks.py; python marks2.py; python marks3.py; python marks4.py',
+            'Outlines and points on some sections, drawn by eye by Claude, an AI model, not by an anatomist. The scripts hold the coordinates. No label is taken from them. They were used to choose between ways and settings of the fit, and the certainty values 1 and 2 rest on them.',
+            [us], ['bids:raw:.'])
+    outlines = out('outlines', 'Outlines drawn by an AI model, not by an anatomist', a)
+
+    a = act('borders', 'Compare the borders of the atlases with the outlines', 'python maps.py eye',
+            'Distance between the atlas border and the outline, for each structure and atlas. It is agreement between two estimates, not proof.',
+            [us], [outlines, pieces, dep, warp, fit, arm, d99, hom])
+    errors = out('errors', 'Distance between atlas borders and outlines', a)
+
+    a = act('carry', 'Carry the regions onto the sections', 'python maps_vol.py; python maps.py make 4 all',
+            'Every tissue pixel gets the region that the atlas has at its place in the template. After the fit, no border is moved to follow the image: places where gray and white matter of the image do not match the atlas are only marked (certainty 8). Tissue up to 1.25 mm outside the labels of the atlas gets the nearest label. Missing tissue is left out, not filled.',
+            [us], [pieces, dep, warp, fit, arm, d99, hom])
+    mp = out('maps', 'Region maps before they were written to the store', a)
+
+    a = act('write', 'Write the label store', 'python store21.py STORE all; python dataset21.py OUT STORE TIMES.json COMMIT',
+            'One OME-Zarr 0.6 with a group for each section, its tables and its sidecar. The place of the bright-field images comes from derivatives/bfdf, except for tracer 53, which has the coarse transform of bf2df.py.',
+            [us], [mp, errors, groups, coarse, TERM, OBO, 'bids:bfdf:.'])
     D=[dict(Id='bids:raw:.',Label='Macaque MR243: Nissl and tracer sections'),dict(Id='bids:bfdf:.',Label='Bright field to dark field transforms'),dict(Id='bids:linc:.',Label='LINC macaque template, DANDI:001372')]
     return dict(act=dict(Activities=A),soft=dict(Software=S),env=dict(Environments=E),io={'Files':F,'Datasets':D,'prov:Entity':ent}),a,[T2]
 # ---------------------------------------------------------------- files
@@ -103,7 +166,9 @@ sample-c19s50/coordinateTransformations/template   the matching point in the LIN
 OME/segment_properties/ARM             names for Neuroglancer
 ```
 
-`c19` are the tracer sections, `c09` the Nissl sections. An `a` or `b` at the end means that the section was scanned in two halves. The root lists all sections and their images. One label pixel is about 14 um. The labels lie on the dark-field image of a tracer section and on the Nissl image. The `scene` of a tracer section holds the way to its bright-field images.
+`c19` are the tracer sections, `c09` the Nissl sections. An `a` or `b` at the end means that the section was scanned in parts. The root lists all sections and their images. One label pixel is about 14 um. The labels lie on the dark-field image of a tracer section and on the Nissl image. The `scene` of a tracer section holds the way to its bright-field images.
+
+EXCEPTIONS
 
 ## Atlases
 
@@ -137,7 +202,10 @@ OME/segment_properties/ARM             names for Neuroglancer
 
 - **Most regions were not tested.** `regions_by_section.tsv` says it for each region on each section.
 - Borders between cortical areas come from the atlas alone.
-- The lower medulla lies below the template, and loose pieces have no place in it. These 11 rows of `sections.tsv` have no labels.
+- **After the fit, no border was moved to follow the image.** Where gray and white matter of the image do not match the atlas, the place has certainty 8.
+- Tissue up to 1.25 mm outside the labels of the atlas has the nearest label.
+- The 3-D warp to the template was computed while eight of the ten groups stood at the place that the images suggest. After they were moved to number order, only their depth and their fit in the plane were computed again.
+- The lower medulla lies below the template, and loose pieces have no place in it. In these sections all tissue is "not assigned": NOPLACE.
 - Missing tissue is not filled.
 - **Left and right are not confirmed.** They were inferred from marker holes in the tissue.
 
@@ -159,12 +227,68 @@ SEGJ={'index':'Number of the region, as in the atlas. 9998 and 9999 are ours.','
 J=lambda d:{k:(v if isinstance(v,dict) else dict(Description=v)) for k,v in d.items()}
 def w(p,x):
     p.parent.mkdir(parents=True,exist_ok=True); p.write_text(x if isinstance(x,str) else json.dumps(x,indent=1,ensure_ascii=False)+'\n')
+def join(items):
+    """'a', 'a and b', 'a, b and c'"""
+    if len(items) < 2:
+        return ''.join(items)
+    return ', '.join(items[:-1]) + ' and ' + items[-1]
+
+
+def plain_name(path):
+    """sample-c19s74a -> tracer 74a"""
+    series, section = re.fullmatch(r'sample-(c\d+)s(\d+[ab]?)', path).groups()
+    return ('tracer ' if series == 'c19' else 'Nissl ') + section.lstrip('0')
+
+
+def find_exceptions(store, root):
+    """Reads every sample of the store and sorts out those that differ from the rule in the README."""
+    found = {key: [] for key in ('on bright field', 'no bright field', 'two bright field', 'coarse', 'no place', 'pixel size', 'partly not assigned')}
+    for sample in root['samples']:
+        name = plain_name(sample['path'])
+        attributes = json.loads((store / sample['path'] / 'zarr.json').read_text())['attributes']
+        ours = attributes['allineate']
+        is_tracer = name.startswith('tracer')
+        on_dark_field = ours['image'].endswith('DF')
+        bright_field = [t for t in attributes['ome']['scene']['coordinateTransformations'] if t['type'] == 'affine']
+        if is_tracer and not on_dark_field:
+            found['on bright field'].append(name)
+        if is_tracer and on_dark_field and not bright_field:
+            found['no bright field'].append(name)
+        if len(bright_field) > 1:
+            found['two bright field'].append(name)
+        if 'bright_field_note' in ours:
+            found['coarse'].append(name)
+        if 'no_place' in ours:
+            found['no place'].append(name)
+        if 'pixel_size' in ours:
+            found['pixel size'].append(name)
+        if 'not_assigned_note' in ours:
+            found['partly not assigned'].append(name)
+    return found
+
+
+def readme_text(store, root, commit):
+    """README with the lines that are read from the store."""
+    found = find_exceptions(store, root)
+    lines = ['Exceptions:', '']
+    lines.append(f"- {join(found['on bright field'])}: the labels lie on the bright-field image. There is no dark-field image.")
+    lines.append(f"- {join(found['no bright field'])}: no way to a bright-field image.")
+    lines.append(f"- {join(found['two bright field'])}: two bright-field images each.")
+    lines.append(f"- {join(found['coarse'])}: the way to the bright-field image is a coarser fit of ours, not the one in `derivatives/bfdf`.")
+    lines.append(f"- {join(found['pixel size'])}: the image file has no pixel size. The size of the other sections is assumed.")
+    lines.append(f"- {join(found['partly not assigned'])}: `not_assigned_note` says which parts have no name, and why.")
+    lines = [line[:2] + line[2].upper() + line[3:] if line.startswith('- ') else line for line in lines]
+    text = README.replace('EXCEPTIONS', '\n'.join(lines))
+    text = text.replace('NOPLACE', join(found['no place']))
+    return text.replace('folder atlas.\n', f'folder atlas, commit {commit}.\n')
+
+
 def write(out,store,times,commit):
     assert re.fullmatch('[0-9a-f]{40}',commit),'full commit needed'
     one_,two=Path(out)/'step1',Path(out)/'step2'; L=one_/'derivatives/labels'; S=Path(store); Z=next(S.glob('sub-MR243/micr/*.ome.zarr')); root=json.loads((Z/'zarr.json').read_text())['attributes']['allineate']; key='samples' if 'samples' in root else 'sections'
     P,last,near=prov(json.loads(Path(times).read_text()),commit); made=[]
     for g in root[key]: img=json.loads((Z/g['path']/'zarr.json').read_text())['attributes']['allineate'].get('image'); made.append(uri(NEW[img]) if img in NEW else img)
-    w(L/'README.md',README.replace('folder atlas.\n','folder atlas, commit '+commit+'.\n')); w(L/'.bidsignore','sub-*/micr/*_dseg.*\nprov\nsections.*\nregions_by_section.*\n')
+    w(L/'README.md',readme_text(Z, root, commit)); w(L/'.bidsignore','sub-*/micr/*_dseg.*\nprov\nsections.*\nregions_by_section.*\n')
     w(L/'dataset_description.json',dict(Name='Region labels on the sections of MR243',BIDSVersion='1.11.2',DatasetType='derivative',License='CC-BY-4.0',GeneratedBy=[dict(Name='dandi-001762, folder atlas',Version='commit '+commit,Description='Regions of three public atlases fitted to the sections by software, not checked by a person. The steps are in prov/.',CodeURL='https://github.com/sensein/dandi-001762')],SourceDatasets=[dict(URL='../../rawbids/'),dict(URL='../bfdf/'),dict(URL=LINKS['linc'],Version='draft of December 2026')],DatasetLinks=LINKS,**AUTH))
     w(L/f'sub-MR243/micr/{NAME}.json',dict(Description='Regions of CHARM and SARM, D99 v2 and HOMBA on each section, with certainty. Made by software, not checked by a person.',Manual=False,SpatialReference='orig',Sources=sorted(made)+near,GeneratedBy=[last],SidecarGeneratedBy=[last]))
     for k,v in P.items(): w(L/f'prov/prov-labels_{k}.json',v)

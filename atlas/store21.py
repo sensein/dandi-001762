@@ -62,6 +62,14 @@ def bf(img,sec,px):
         if f.exists():
             t=ants.read_transform(str(f)); r=128*px/56.160; at=lambda y,x:np.array(t.apply_to_point([y,x])); o0=at(0,0); A=np.stack([at(1,0)-o0,at(0,1)-o0],1)/r; s=32*px; o.append((f'bright field {sec}{q}',np.c_[A,o0*1e3+s-A@np.array([s,s])].tolist()))      # /r: the two scans differ in pixel size
     return o
+def bright_field_note(img):
+    """Says it when the bright-field place does not come from the published transforms (tracer 53)."""
+    if not bfnames(img):
+        return {}
+    if PUB.get(img):
+        return {}
+    text='The place of the bright-field image is not from derivatives/bfdf. No transform for the whole image is published there. It comes from a coarser fit at 56 um (bf2df.py).'
+    return {'bright_field_note':text}
 def bfnames(img):
     """(system name, old slide name) of the bright-field images that bf() places"""
     k,sec=what(img)
@@ -105,7 +113,7 @@ def one(img,T):
     group(f'{g}/coordinateTransformations'); group(tp,dict(multiscales=[dict(name='template',coordinateSystems=[dict(name='section',axes=[dict(name='c',type='coordinate',discrete=True),*YX])],datasets=[dict(path='0',coordinateTransformations=[dict(type='sequence',input=dict(path='0'),output=dict(name='section'),transformations=[dict(type='scale',scale=[1.,s,s]),dict(type='translation',translation=[0.,tr,tr])])])])]),Description='Point of the LINC template (x right, y front, z up, um) for points of the section. NaN outside the tissue.'); arr(tp+'/0',(pt*1e3).astype(np.float32),['c','y','x'],BloscCodec(cname='zstd',clevel=9,shuffle='bitshuffle'),float('nan'))
     B=bf(img,sec,px) if fs else []
     group(g,dict(multiscales=[ms0],scene=dict(coordinateSystems=[dict(name='section',axes=YX),*[dict(name=n,axes=YX) for n,_ in B],dict(name='LINC template',axes=ax3)],coordinateTransformations=[*[dict(type='identity',input=dict(path=f'labels/{k}',name='section'),output=dict(name='section')) for k in kinds],*[dict(type='affine',name='same tissue in bright field',input=dict(name='section'),output=dict(name=n),affine=A) for n,A in B],dict(type='coordinates',name='place in the template',input=dict(name='section'),output=dict(name='LINC template'),path='coordinateTransformations/template',interpolation='linear')])),
-        status=DS.STATUS,checked_by_person=False,image=img,images_shown=SHOWN[g][1],series='tracer' if fs else 'Nissl',section=sec,level=L,**({} if info['pieces'] else dict(no_place='loose pieces, no place in the template' if (ser,sec) in LOOSE else 'lower medulla: the template ends above it')),pieces=info['pieces'],**(dict(not_assigned_note=NOTES[img]) if img in NOTES else {}),**(dict(pixel_size='not in the image file; 0.438748 um as in the other sections is assumed') if info.get('px_assumed') else {}),**(dict(warning=warn,order_group=qg,order_used=OS.state()[qg],depth_by_number_mm=NU.get((ser,sec),[None])[0],depth_by_images_mm=IG.get((ser,sec),[None])[0]) if qg else {}),order_by_number=fl.order.tolist(),order_by_images=fl.order_by_images.tolist(),flag=sorted({x for x in fl.flag if x not in('','n/a')}))
+        status=DS.STATUS,checked_by_person=False,image=img,images_shown=SHOWN[g][1],series='tracer' if fs else 'Nissl',section=sec,level=L,**({} if info['pieces'] else dict(no_place='loose pieces, no place in the template' if (ser,sec) in LOOSE else 'lower medulla: the template ends above it')),pieces=info['pieces'],**bright_field_note(img),**(dict(not_assigned_note=NOTES[img]) if img in NOTES else {}),**(dict(pixel_size='not in the image file; 0.438748 um as in the other sections is assumed') if info.get('px_assumed') else {}),**(dict(warning=warn,order_group=qg,order_used=OS.state()[qg],depth_by_number_mm=NU.get((ser,sec),[None])[0],depth_by_images_mm=IG.get((ser,sec),[None])[0]) if qg else {}),order_by_number=fl.order.tolist(),order_by_images=fl.order_by_images.tolist(),flag=sorted({x for x in fl.flag if x not in('','n/a')}))
     index.append(dict(path=g,sample=g[7:],series='tracer' if fs else 'Nissl',section=sec,labels=kinds,images=SHOWN[g][0],**(dict(order_group=qg) if qg else {}))); print(g,kinds,flush=True); return series,index,rows
 if __name__=='__main__':
     from joblib import Parallel,delayed

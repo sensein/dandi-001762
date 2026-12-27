@@ -17,8 +17,10 @@ if __name__=='__main__':
     src=open('pieces.py').read().split('fs=[f for f')[0]; ns={}; exec(src,ns); b='mr243Nissl_c09_s40n'; im=cv2.imread(ns['R']+b+'.png'); m=cv2.imread(ns['M']+b+'.png',0)>0
     p=ns['split'](b,40,m); a=im.copy()
     for k,c in (('H',(0,0,255)),('R',(0,150,0)),('L',(255,0,0))): cs,_=cv2.findContours(p[k].astype(np.uint8),0,2); cv2.drawContours(a,cs,-1,c,1); print(k,round(p[k].sum()*.05616**2,1))
-    cv2.line(a,(10,a.shape[0]-10),(99,a.shape[0]-10),(0,0,0),3); cv2.putText(a,'5 mm',(10,a.shape[0]-16),2,.5,(0,0,0),1); cv2.imwrite('../../../fig/view/split40.png',a)
+    cv2.line(a,(10,a.shape[0]-10),(99,a.shape[0]-10),(0,0,0),3); cv2.putText(a,'5 mm',(10,a.shape[0]-16),2,.5,(0,0,0),1); 
     import sys,os,shutil
+    os.makedirs('../out/fig',exist_ok=True)
+    cv2.imwrite('../out/fig/split40.png',a)
     if 'write' in sys.argv:
         os.makedirs('../out/pieces_box40',exist_ok=True); g=ns['feat'](b,im,m)
         for k in p:

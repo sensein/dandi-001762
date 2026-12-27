@@ -1,5 +1,6 @@
 """The published transforms between bright and dark field (DANDI:001762, derivatives/bfdf; finer than ../out/bf2df). -> ../out/bfdf_public/links.json: dark-field image -> [bright-field image, affine (y, x), um, error p90 um]"""
-import json,urllib.request,csv,re
+import json,urllib.request,csv,re,os
+os.makedirs('../out/bfdf_public',exist_ok=True)
 from concurrent.futures import ThreadPoolExecutor
 get=lambda u:urllib.request.urlopen(u).read().decode(); B='https://api.dandiarchive.org/api/'; A=[]; u=B+'dandisets/001762/versions/draft/assets/?page_size=1000'
 while u: d=json.loads(get(u)); A+=d['results']; u=d['next']

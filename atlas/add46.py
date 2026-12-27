@@ -1,5 +1,6 @@
 """Right half of Nissl 46: the lower part is missing, so the usual fit fails (4 mm off) and earlier steps dropped it. Depth of its left half; affine by likeness to the right halves of Nissl 45 and 47 inside its own tissue only. No res2d step: a bend would pull tissue over the missing part. add46.py lincD 3 .8 (GPU: res2d is imported)"""
-import cv2,numpy as np,pandas as pd
+import cv2,os,numpy as np,pandas as pd
+os.makedirs("../out/fig",exist_ok=True)
 from scipy import optimize as so
 import labels2 as L2, res2d as R2
 f='../out/v2/pieces.tsv'; d=pd.read_csv(f,sep='\t'); b='mr243Nissl_c09_s46a'; d=d[d.image!=b]; r=d[d.image=='mr243Nissl_c09_s46b'].iloc[0].copy(); a,c=[d[(d.series=='N')&(d.section==k)&(d.piece=='R')].iloc[0] for k in(45,47)]
@@ -17,4 +18,4 @@ for s in [(x,y) for x in(-3,0,3) for y in(0,4,8)]:
     for r0 in(-1.5,0,1.5):
         o=so.minimize(cost,[r0,0,0,0],args=(np.array(s,float),),method='Powell',options=dict(maxiter=6,xtol=2e-2,ftol=1e-3)); best=(o.fun,o.x,s) if best is None or o.fun<best[0] else best
 np.save(f_,A(best[1],np.array(best[2],float))); g,m=R2.sec(k); print('cost',round(best[0],3),best[1].round(2),best[2],'likeness of 45 to 47',round(float(np.corrcoef(q[0][0].ravel(),q[1][0].ravel())[0,1]),3))
-o=np.stack([T,g,q[0][1]*.3],-1).clip(0,1)*255; o=o[::-1]; o=np.ascontiguousarray(cv2.resize(o.astype(np.uint8),None,fx=2,fy=2)); n=int(10/L2.H*2); cv2.rectangle(o,(10,o.shape[0]-14),(10+n,o.shape[0]-9),(255,255,255),-1); cv2.putText(o,'10 mm; blue 45+47, green 46a',(10,o.shape[0]-20),0,.6,(255,255,255),1); cv2.imwrite('../../../fig/n46_fit.png',o)
+o=np.stack([T,g,q[0][1]*.3],-1).clip(0,1)*255; o=o[::-1]; o=np.ascontiguousarray(cv2.resize(o.astype(np.uint8),None,fx=2,fy=2)); n=int(10/L2.H*2); cv2.rectangle(o,(10,o.shape[0]-14),(10+n,o.shape[0]-9),(255,255,255),-1); cv2.putText(o,'10 mm; blue 45+47, green 46a',(10,o.shape[0]-20),0,.6,(255,255,255),1); cv2.imwrite('../out/fig/n46_fit.png',o)

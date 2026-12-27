@@ -8,9 +8,10 @@ Places each section in the LINC macaque template and carries atlas regions onto 
 export STACK_DIR=/path/to/data
 export OPENJPEG=/path/to/openjpeg        # folder with bin/opj_decompress
 export BIDS_TOOLS=/path/to/this/repository/bids
-mkdir -p $STACK_DIR/atlas && ln -s "$PWD" $STACK_DIR/atlas/scripts && cd $STACK_DIR/atlas/scripts
+mkdir -p $STACK_DIR/atlas && cp -r "$PWD" $STACK_DIR/atlas/scripts && cd $STACK_DIR/atlas/scripts   # a copy, not a link: the scripts write to ../out
 uv venv ../env && uv pip install -p ../env -r requirements.txt
 bash get_templates.sh
+mkdir -p ../out/{pose,look,fig,v2,marks,marks2,maps,template/v21,bfdf_public}
 ```
 
 Run all steps from this folder: they read and write `../out`, `../reduced` and `../templates`. Steps marked GPU need CUDA. `publish.py` needs `bfdf/out/final.pkl` from the step that aligns bright and dark field.
@@ -21,7 +22,7 @@ Run all steps from this folder: they read and write `../out`, `../reduced` and `
 |---|---|---|
 | 1 | `reduce.py 10` | slides at 1/64 and 1/128 size |
 | 2 | `masks.py`, `bf2df.py`, `pieces.py` | tissue, single pieces, gray and white contrast |
-| 3 | `prep_template.py`, `combine.py`, `homba3d.py` | atlases in the frame of the LINC template |
+| 3 | `prep_template.py`, `combine.py`, `homba3d.py 2.0` | atlases in the frame of the LINC template |
 | 4 | `poseg.py ../out/pose/c1.npz 1.0 15,0 20,0 25,0`, `nf.py` (GPU) | search for the cutting plane; order from Nissl against tracer |
 | 5 | `fine.py C H` (GPU), `place.py`, `affine2d.py` (GPU) | position of every section with its uncertainty |
 | 6 | `vol3d.py`, `coherent.py` (GPU), `vol3d.py affc volc` | one volume of this brain from its own sections |
@@ -37,22 +38,25 @@ For the comparison with a direct alignment to the BICAN template: `mac25.py`, `m
 
 One OME-Zarr 0.6 file with CHARM and SARM, D99 v2 and HOMBA on every section. It takes the place of the maps of step 9. Every tissue pixel gets the region the atlas has there; how far to trust it is separate data. The sections follow their sample numbers. In ten groups the images suggest another order, and the labels say so.
 
-These steps start from the result of steps 1 to 7.
+`label_store_steps.sh OUT COMMIT` runs everything from step 2 on, in the right order. It is the best place to see each command.
 
-| Step | Command | What it does |
+| Step | Script | What it does |
 |---|---|---|
-| 10 | `atlas21.py nmt d99`, `homba3d.py`, `maps_vol.py` | the three atlases in the frame of the LINC template |
-| 11 | `split40.py write`, `fit40.py lincC 1.5 .4`, `add29.py lincD 3 .8`, `add46.py lincD 3 .8`, `bf_pieces.py` (GPU) | sections that the steps before could not fit |
-| 12 | `order.py`, `order_test.py`, `order_flags.py`, `sections_table.py`; `pairs2*.py`, `depth2*.py`, `mac16.py`, `depth3*.py`, `order_groups.py` (GPU) | is the number order right? Evidence for each of the ten groups |
-| 13 | `order_state.py set number all`, `refit.py lincC 1.5 .4`, then `res2d.py` as in step 7 (GPU) | sections in number order, fitted again. `redo_groups.sh` does this for single groups |
+| 10 | `atlas21.py nmt d99`, `homba3d.py`, `maps_vol.py`, `regions21.py` | the three atlases in the frame of the LINC template, and their names |
+| 11 | `add29.py`, `add46.py`, `bf_pieces.py` (GPU) | tracer 29, which has no dark-field image; the right half of Nissl 46, a part of which is missing; pieces of the bright-field images |
+| 12 | `order.py`, `order_test.py`, `order_flags.py`, `sections_table.py`, `pairs2.py`, `pairs2_test.py`, `depth2.py`, `depth2_test.py`, `order_groups.py ../out`, `sections_in.py` (GPU) | is the number order right? Evidence for each of the ten groups, and the table of the sections |
+| 13 | `redo_groups.sh STORE number all` (GPU) | the ten groups in number order, fitted again. Later the same script does it for single groups |
 | 14 | `get_bfdf.py`, `published.py` | transforms, checksums and texts that are on DANDI now |
-| 15 | `full_run.sh STORE_FOLDER` | maps, store, table of the sections, checks and pictures |
-| 16 | `dataset21.py OUT STORE_FOLDER TIMES.json COMMIT`, `prov_check.py DATASET SCHEMA CONTEXT` | tables, texts and provenance after the draft of BIDS (BEP028) |
+| 15 | `full_run.sh STORE` | maps, store, table of the sections, checks and pictures |
+| 16 | `dataset21.py OUT STORE TIMES.json COMMIT`, `prov_check.py DATASET SCHEMA CONTEXT` | tables, texts and provenance after the draft of BIDS (BEP028) |
 | 17 | `upload_plan.py OUT STORE.ome.zarr PLAN.tsv` | what an upload would add, replace and remove. It changes nothing |
 
-- `../out/sections_in.tsv` is the table of step 12 with the flags; `../out/order_groups.tsv` is the table of the ten groups.
-- `TIMES.json` holds the start and end of each step, for the provenance: `{"write": {"start": "...", "end": "..."}}`.
+- `TIMES.json` holds the start and end of steps, for the provenance: `{"write": {"start": "...", "end": "..."}}`. `{}` is allowed.
 - The verdicts in `order_groups.py` were set by reading the results, not computed by the script.
+- More tests of the order: `pairs2_more.py`, `pairs2_path.py`, `depth3.py` with `mac16.py`, `depth_bf_df.py`, `interleave.py`.
+- `split40.py write` and `fit40.py lincC 1.5 .4` changed the pieces of Nissl 40 in a fit that was there already. In a new run `pieces.py` does this.
+- The 3-D warp uses the order in `levels.py`, where eight of the ten groups stand at the place that the images suggest. Step 13 comes after it and does not compute the warp again.
+- After the fit, no border is moved to follow the image. Places where gray and white matter of the image do not match the atlas get certainty 8.
 
 `grid.py` makes the pictures on which outlines were drawn; `figure.py` makes pictures of the result with title and legend; `states.py` writes Neuroglancer states.
 
