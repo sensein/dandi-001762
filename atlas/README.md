@@ -52,6 +52,7 @@ One OME-Zarr 0.6 file with CHARM and SARM, D99 v2 and HOMBA on every section. It
 | 17 | `upload_plan.py OUT STORE.ome.zarr PLAN.tsv` | what an upload would add, replace and remove. It changes nothing |
 
 - `TIMES.json` holds the start and end of steps, for the provenance: `{"write": {"start": "...", "end": "..."}}`. `{}` is allowed.
+- `order` in the tables follows the sample numbers, the Nissl section before the tracer section with the same number.
 - The verdicts in `order_groups.py` were set by reading the results, not computed by the script.
 - More tests of the order: `pairs2_more.py`, `pairs2_path.py`, `depth3.py` with `mac16.py`, `depth_bf_df.py`, `interleave.py`.
 - `split40.py write` and `fit40.py lincC 1.5 .4` changed the pieces of Nissl 40 in a fit that was there already. In a new run `pieces.py` does this.

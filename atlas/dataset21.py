@@ -152,7 +152,7 @@ README=f'''# Region labels on the sections of MR243
 
 **Made by software, not checked by an anatomist.** Nobody drew these regions on the sections. They come from public atlases that were fitted to the sections. Have an anatomist check them before you rely on them.
 
-**The order of 27 images is in question.** All sections follow their sample numbers. In ten groups the images suggest another order. The labels of these sections carry a warning, and their names may be off by one level or more. The people who cut the brain will be asked.
+**The order of 27 images is in question.** All sections follow their sample numbers, Nissl before tracer at the same number. This is not a strict way from front to back: from section 40 on, hindbrain and cerebrum are separate pieces. Tracer 40 and 41 show only the hindbrain, and the hindbrain sections from 56 on begin further forward than the last sections of the cerebrum. `position_mm` in `sections.tsv` says where each section lies. In ten groups the images suggest another order. The labels of these sections carry a warning, and their names may be off by one level or more. The people who cut the brain will be asked.
 
 All labels are in one file, OME-Zarr 0.6: `sub-MR243/micr/{NAME}.ome.zarr`.
 
@@ -221,7 +221,7 @@ EXCEPTIONS
 
 Scripts: https://github.com/sensein/dandi-001762, folder atlas.
 '''
-SECJ={'order':'Order of the sections by their sample numbers, 1 = most anterior. Tracer and Nissl sections alternate. Empty for loose pieces.','series':'tracer or Nissl.','sample_id':'Physical section, as in samples.tsv of the images.','section':'Section number.','part':'Part of the brain.','pieces':'Pieces that were fitted: R and L halves, W whole, H hindbrain.','order_by_images':'Order that the images suggest.','flag':'"order": the order is in question. "no place": the pieces have no place in the template.','verdict':'How clearly the images speak for the other order: strong, good or weak.','position_mm':dict(Description='Position along the cutting direction in the space of the LINC template, larger = more posterior. Not a distance measured in this brain.',Units='mm'),'position_sd_mm':dict(Description='Estimated uncertainty of the position (standard deviation).',Units='mm'),'main_regions':'The five largest regions of the set ARM on this section.','certainty':'Which structures were tested on this section or within 3 levels.','order_used':'Order that the labels follow.','position_mm_by_images':dict(Description='Position if the order of the images were used. Only for sections in question.',Units='mm'),'order_group':'Group of sections whose order is in question.','warning':'Text of the warning, if there is one.'}
+SECJ={'order':'Order of the sections by their sample numbers. The Nissl section comes before the tracer section with the same number. Nissl 40 has two rows and one number. position_mm says where a section lies.','series':'tracer or Nissl.','sample_id':'Physical section, as in samples.tsv of the images.','section':'Section number.','part':'Part of the brain.','pieces':'Pieces that were fitted: R and L halves, W whole, H hindbrain.','order_by_images':'Order that the images suggest.','flag':'"order": the order is in question. "no place": the pieces have no place in the template.','verdict':'How clearly the images speak for the other order: strong, good or weak.','position_mm':dict(Description='Position along the cutting direction in the space of the LINC template, larger = more posterior. Not a distance measured in this brain.',Units='mm'),'position_sd_mm':dict(Description='Estimated uncertainty of the position (standard deviation).',Units='mm'),'main_regions':'The five largest regions of the set ARM on this section.','certainty':'Which structures were tested on this section or within 3 levels.','order_used':'Order that the labels follow.','position_mm_by_images':dict(Description='Position if the order of the images were used. Only for sections in question.',Units='mm'),'order_group':'Group of sections whose order is in question.','warning':'Text of the warning, if there is one.','no_place':'Why the section has no regions; n/a for sections with regions.'}
 REGJ={'sample_id':'Group in the store: section, with a or b for halves.','image':'Image the labels were made on, relative to the raw dataset.','atlas':'Label set.','index':'Number of the region in this set.','name':'Name of the region in the atlas.','area_mm2':dict(Description='Area on this section.',Units='mm^2'),'certainty':'Whether the region was tested on this section, within 3 levels, or not.','tested_as':'Structure whose outlines were used for the test.','border_error_mm':dict(Description='Worst mean distance between the atlas border and the outlines near this section.',Units='mm'),'border_from_atlas_only':'Share of the border that comes from the atlas alone (0 to 1).'}
 SEGJ={'index':'Number of the region, as in the atlas. 9998 and 9999 are ours.','name':'Name in the atlas.','abbreviation':'Abbreviation in the atlas.','color':'Color for display.','mapping':'General tissue class of BIDS, from the groups in the atlas. n/a where the atlas does not say it.','plain_name':'Name without the prefix for the side.','side':'Side of the brain.','part':'CHARM (cortex) or SARM (below the cortex).','group':'Group in the atlas.','subgroup':'Subgroup in the atlas.','homba_id':'Identifier in HOMBA.','uberon_id':'Identifier in UBERON that the HOMBA ontology gives for this region.'}
 J=lambda d:{k:(v if isinstance(v,dict) else dict(Description=v)) for k,v in d.items()}
@@ -267,6 +267,16 @@ def find_exceptions(store, root):
     return found
 
 
+def no_place_column(store, root, table):
+    """For each row: why the section has no regions, as the store says it."""
+    reasons = {}
+    for sample in root['samples']:
+        ours = json.loads((store / sample['path'] / 'zarr.json').read_text())['attributes']['allineate']
+        if 'no_place' in ours:
+            reasons[sample['series'], sample['section']] = ours['no_place']
+    return [reasons.get((row.series, int(row.section)), '') for row in table.itertuples()]
+
+
 def readme_text(store, root, commit):
     """README with the lines that are read from the store."""
     found = find_exceptions(store, root)
@@ -294,7 +304,7 @@ def write(out,store,times,commit):
     for k,v in P.items(): w(L/f'prov/prov-labels_{k}.json',v)
     w(L/'prov/provenance.tsv','provenance_id\tdescription\nprov-labels\tFrom three public atlases to region labels on the sections, by software.\n'); w(L/'descriptions.tsv','desc_id\tdescription\ndesc-labels\tRegions of several atlases and their certainty in one file\n')
     for s,t in tables().items(): t.to_csv(L/f'seg-{s}_dseg.tsv',sep='\t',index=False); w(L/f'seg-{s}_dseg.json',{'Description':f'Regions of the set {s}. index: number as in the atlas; 9998 and 9999 are ours. mapping: general tissue class of BIDS, from the groups in the atlas; n/a where the atlas does not say it.','SpatialReference':'orig',**J({c:SEGJ.get(c) or (f'Level {c[5]} of the atlas: '+('name' if 'name' in c else 'number')+' of the region that holds this one.') for c in t if c not in('index','mapping')})})
-    t=pd.read_csv(S/'sections.tsv',sep='\t',dtype=str,keep_default_na=False).drop(columns='picture',errors='ignore'); gr=lambda x:OS.GROUP.get(('F' if x.series!='Nissl' else 'N',int(x.section)),'n/a'); t['order_group']=[gr(x) for x in t.itertuples()]; t=t[['sample_id']+[c for c in t if c!='sample_id']].replace('','n/a'); t.to_csv(L/'sections.tsv',sep='\t',index=False); w(L/'sections.json',J({c:SECJ[c] for c in t}))
+    t=pd.read_csv(S/'sections.tsv',sep='\t',dtype=str,keep_default_na=False).drop(columns='picture',errors='ignore'); gr=lambda x:OS.GROUP.get(('F' if x.series!='Nissl' else 'N',int(x.section)),'n/a'); t['order_group']=[gr(x) for x in t.itertuples()]; t['no_place']=no_place_column(Z,root,t); t=t[['sample_id']+[c for c in t if c!='sample_id']].replace('','n/a'); t.to_csv(L/'sections.tsv',sep='\t',index=False); w(L/'sections.json',J({c:SECJ[c] for c in t}))
     r=pd.read_csv(S/'regions_by_section.tsv',sep='\t',dtype=str,keep_default_na=False).rename(columns={'section':'sample_id'}); r['image']=[NEW[i][len(RAW):] if i in NEW else i for i in r.image]; r.to_csv(L/'regions_by_section.tsv',sep='\t',index=False); w(L/'regions_by_section.json',J({c:REGJ[c] for c in r}))
     # order table of the dataset
     K=two/'derivatives/stack'; N=Path(T_+'now/derivatives/stack'); q=pd.read_csv(N/'stack.tsv',sep='\t',dtype=str,keep_default_na=False); one=t.drop_duplicates('sample_id'); one=one.set_index('sample_id')
@@ -303,16 +313,16 @@ def write(out,store,times,commit):
         for a,b in(('order','order'),('position_mm','position_mm'),('position_sd_mm','position_sd_mm'),('order_by_images','order_by_images'),('position_mm_by_images','position_mm_by_images'),('order_group','order_group')): q.loc[i,a]=v[b] if v is not None else 'n/a'
         q.loc[i,'position_source']='automatic fit to a template, not checked by a person' if q.position_mm[i]!='n/a' else 'not known'
     q['o']=pd.to_numeric(q.order,errors='coerce'); q=q.sort_values(['o','filename'],na_position='last').drop(columns='o'); K.mkdir(parents=True,exist_ok=True); q.to_csv(K/'stack.tsv',sep='\t',index=False)
-    j=json.loads((N/'stack.json').read_text()); j['order']=dict(Description='Order along the cutting direction by the sample numbers, 1 = most anterior. Both images of one section have the same number.'); j['order_by_images']=dict(Description='Order that the images suggest. It differs from "order" only in the groups named in order_group.'); j['position_mm_by_images']=dict(Description='Position if the order of the images were used. n/a where both orders give the same.',Units='mm'); j['order_group']=dict(Description='Group of sections whose order is in question; n/a for all others.'); w(K/'stack.json',j)
+    j=json.loads((N/'stack.json').read_text()); j['order']=dict(Description='Order by the sample numbers. The Nissl section comes before the tracer section with the same number. Both images of one section have the same number.'); j['order_by_images']=dict(Description='Order that the images suggest. It differs from "order" only in the groups named in order_group.'); j['position_mm_by_images']=dict(Description='Position if the order of the images were used. n/a where both orders give the same.',Units='mm'); j['order_group']=dict(Description='Group of sections whose order is in question; n/a for all others.'); w(K/'stack.json',j)
     n=(q.order_group!='n/a').sum(); w(K/'README.md',f'''# Order and position of the sections
 
 `stack.tsv` has one line for each image: section, stain, order and position along the cutting direction. `stack.json` explains the columns.
 
-- **`order` follows the sample numbers.** Before version 0.3.1 it followed the images.
+- **`order` follows the sample numbers,** Nissl before tracer at the same number. Before version 0.3.1 it followed the images.
 - **In ten groups the images suggest another order** ({n} images). `order_by_images` holds that order and `order_group` names the group. The people who cut the brain will be asked.
 - The positions come from an automatic fit of the sections to a macaque template. **No person checked them.**
 - They are places in the template, not distances measured in this brain.
-- Sections without a position have n/a and stand last.
+- Sections without a position have n/a there. They stand at their number, like all others.
 ''')
     w(K/'.bidsignore',(N/'.bidsignore').read_text()); d=json.loads((N/'dataset_description.json').read_text()); d['GeneratedBy'][0]['Version']='commit '+commit; d['GeneratedBy'][0]['Description']='Order by the sample numbers; positions from an automatic fit of the sections to a macaque template.'; w(K/'dataset_description.json',d)
     x=Path(T_+'now/README.md').read_text(); a=x.index('- `derivatives/atlas/`'); b=x.index('The scripts are at'); new='- `derivatives/labels/`: regions of three public atlases on the sections, all in one file. **Made by software, not checked by an anatomist.** All sections follow their sample numbers; in ten groups the images suggest another order. Its README names the atlases and their terms.\n'; end=x[b:].replace('version 0.2.1','commit '+commit); s='- `derivatives/stack/`: a table with the best known order and position of the sections.\n'; assert s in x
