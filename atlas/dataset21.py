@@ -220,9 +220,11 @@ EXCEPTIONS
 
 `prov/` holds the steps, programs and source files, with checksums. It follows the draft of BIDS for provenance (BEP028, bids-specification pull request 2099, commit {DRAFT}). This is a draft, so the released BIDS validator does not know these files yet. The names of the images of each section are in the store, with their DANDI checksums.
 
+Scripts: https://github.com/sensein/dandi-001762, folder atlas.
+
 ## A new run
 
-A new run gives nearly the same labels, not the same ones: the steps on the graphics card differ a little each time. Two runs were compared, on all 152 sections.
+A new run gives nearly the same labels, not exactly the same ones. Two runs were compared, on all 152 sections.
 
 | Set | Tissue pixels that differ | Median Dice per region | Regions with Dice under 0.9 |
 |---|---|---|---|
@@ -230,12 +232,11 @@ A new run gives nearly the same labels, not the same ones: the steps on the grap
 | `D99` | 1.5 % | 0.983 | 16 of 361 |
 | `HOMBA` | 0.06 % | 0.992 | 0 of 18 |
 
-- The share of pixels leaves out Nissl 40 and tracer 42. There the first run had another cut of Nissl 40, and 12 % and 20 % of the pixels differ. The other two columns hold all sections.
+- The share of pixels leaves out Nissl 40 and tracer 42. There the first run had another cut of Nissl 40, and 12 % and 20 % of the pixels differ. This cut also changed the sections next to it a little. The other two columns hold all sections.
 - A few small regions can appear or be gone: regions 1800 and 1821 of `ARM` and region 231 of `D99` were only in one of the two runs.
 - These labels are from the second run. It used files made earlier for three parts: the small copies of the images (`reduce.py`), the downloaded atlases and templates, and the comparison with the depth of the template (`depth2.py`).
+- The labels were made with the scripts of the commit above. This text was written with a later version of `dataset21.py`.
 - This is agreement between two runs, not accuracy.
-
-Scripts: https://github.com/sensein/dandi-001762, folder atlas.
 '''
 SECJ={'order':'Order of the sections by their sample numbers. The Nissl section comes before the tracer section with the same number. Nissl 40 has two rows and one number. position_mm says where a section lies.','series':'tracer or Nissl.','sample_id':'Physical section, as in samples.tsv of the images.','section':'Section number.','part':'Part of the brain.','pieces':'Pieces that were fitted: R and L halves, W whole, H hindbrain.','order_by_images':'Order that the images suggest.','flag':'"order": the order is in question. "no place": the pieces have no place in the template.','verdict':'How clearly the images speak for the other order: strong, good or weak.','position_mm':dict(Description='Position along the cutting direction in the space of the LINC template, larger = more posterior. Not a distance measured in this brain.',Units='mm'),'position_sd_mm':dict(Description='Estimated uncertainty of the position (standard deviation).',Units='mm'),'main_regions':'The five largest regions of the set ARM on this section.','certainty':'Which structures were tested on this section or within 3 levels.','order_used':'Order that the labels follow.','position_mm_by_images':dict(Description='Position if the order of the images were used. Only for sections in question.',Units='mm'),'order_group':'Group of sections whose order is in question.','warning':'Text of the warning, if there is one.','no_place':'Why the section has no regions; n/a for sections with regions.'}
 REGJ={'sample_id':'Group in the store: section, with a or b for halves.','image':'Image the labels were made on, relative to the raw dataset.','atlas':'Label set.','index':'Number of the region in this set.','name':'Name of the region in the atlas.','area_mm2':dict(Description='Area on this section.',Units='mm^2'),'certainty':'Whether the region was tested on this section, within 3 levels, or not.','tested_as':'Structure whose outlines were used for the test.','border_error_mm':dict(Description='Worst mean distance between the atlas border and the outlines near this section.',Units='mm'),'border_from_atlas_only':'Share of the border that comes from the atlas alone (0 to 1).'}
