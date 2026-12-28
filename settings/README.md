@@ -4,6 +4,7 @@ One JSON file per dataset, `settings/<dataset>.json`. It holds what a script mus
 
 - **At the top:** `v` is the version of this form (1). `dataset` and `subject` say what the file is about.
 - **Then one part per step.** Only steps that read the file have one.
+- **`null` means that nobody knows the value.** A pixel size cannot be `null`.
 - **An exception for single files** lists the files and has a `why`.
 - No paths of your computer, no tokens, no contact data.
 
