@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "dataset": "DANDI:001762",
+  "subject": "MR243",
+  "convert": {
+    "pixel_um": {"bright": 0.438748, "dark": 0.439701},
+    "no_pixel_size": {
+      "um": 0.438748,
+      "why": "the value is that of the other bright-field scans of the study",
+      "files": [
+        "mr243FS_c19_s73a",
+        "mr243FS_c19_s73e",
+        "mr243FS_c19_s73f",
+        "mr243FS_c19_s73i",
+        "mr243FS_c19_s73o",
+        "mr243Nissl_c09_s75a",
+        "mr243Nissl_c09_s75b"
+      ]
+    }
+  }
+}

@@ -1,15 +1,18 @@
 """One slide, .jp2 -> OME-Zarr 0.5 with JPEG XL, then a full check. Restart-safe: shards are written to a temporary name and moved, and
 a restart keeps the shards whose index is intact; the store gets its final name only after every check has run.
 
-    slide.py <row number of info/manifest.tsv, from 0>      settings per series below; results in omezarr/checks/<name>.json
+    slide.py <row number of info/manifest.tsv, from 0> --settings ../settings/001762.json
+
+Pixel sizes come from the settings file; the quality per series is below. Results in omezarr/checks/<name>.json.
 
 The environment variable STACK_DIR names the folder with original/, info/ and omezarr/. opj_decompress must be on the PATH.
 """
-import csv, hashlib, json, math, os, re, struct, subprocess, sys, tempfile, time
+import argparse, csv, hashlib, json, math, os, re, struct, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import google_crc32c, numpy as np, imagecodecs as ic
 from concurrent.futures import ProcessPoolExecutor
 from j2kinfo import info
+from settings import load, pixel_size
 
 B = os.path.join(os.path.abspath(os.environ['STACK_DIR']), '')
 OUT = B + 'omezarr/'
@@ -114,15 +117,14 @@ def compare_job(a):
                 sharpness=round(float(sharp(s) / g), 4) if g > 1e-6 else None, max_luma=round(float(np.abs(e @ Y).max()), 1), shift=round(float(np.abs(e.mean((0, 1))).max()), 3))
 
 
-def main(n):
+def main(n, say):
     os.umask(0o077); t0 = time.time(); row = list(csv.DictReader(open(B + 'info/manifest.tsv'), delimiter='\t'))[n]; rel = row['path']; src = B + 'original/' + rel
     series, base = rel.split('/')[0], os.path.basename(rel)[:-4]; dst = f'{OUT}{series}/{base}.ome.zarr'; tmp = f'{OUT}.work/{base}.ome.zarr'; rep = f'{OUT}checks/{base}.json'
     if os.path.exists(dst) and os.path.exists(rep): print(base, 'is done'); return
     assert os.path.getsize(src) == int(row['size']); i = info(src); wt = i['wt']; dark = base.endswith('DF'); fill = 0 if dark else 255; W, H = i['W'], i['H']
     d = 0.3 if wt else 0.35 if dark else 0.55
-    um = re.search(r'xmp:PixelWidth="([0-9.]+)" xmp:PixelHeight="([0-9.]+)"', open(src, 'rb').read(i['cs'][0]).decode('latin1')); known = um is not None
-    if known: assert um[1] == um[2]; um = float(um[1]); assert um == (0.439701 if dark else 0.438748), um
-    else: assert wt and not dark; um = 0.438748
+    with open(src, 'rb') as f: um, why = pixel_size(f.read(i['cs'][0]).decode('latin1'), base, dark, say)
+    known = why is None
     os.makedirs(tmp, exist_ok=True); [os.makedirs(OUT + q, exist_ok=True) for q in ('checks', series)]
     conf = dict(lossless=False, distance=d, effort=EFFORT, decodingspeed=0, photometric='rgb', primaries='srgb', transfer='srgb', bitspersample=8, usecontainer=False)
     ds, T, shapes = [], [], []; l = 0
@@ -138,7 +140,7 @@ def main(n):
         l += 1
     note = dict(source=dict(format='JPEG 2000', compression='5/3 reversible wavelet, lossless' if wt else '9/7 wavelet, lossy, about 20:1', sha256=row['sha256']),
                 encoding=f'JPEG XL (libjxl through imagecodecs {ic.__version__}), distance {d}, effort {EFFORT}, at every level', levels='from the wavelet resolutions of the source; pixel 0 of each level has its center at pixel 0 of level 0',
-                pixel_size='from the source file' if known else 'ASSUMED: the source file has no pixel size; the value is that of the other bright-field scans of the study')
+                pixel_size='from the source file' if known else 'ASSUMED: the source file has no pixel size; ' + why)
     json.dump(dict(zarr_format=3, node_type='group', attributes=dict(ome=dict(version='0.5', multiscales=[dict(name='slide', axes=[dict(name='c', type='channel'), dict(name='y', type='space', unit='micrometer'), dict(name='x', type='space', unit='micrometer')], datasets=ds, type='wavelet low-pass')],
               omero=dict(channels=[dict(label=k, color=v, active=True, window=dict(start=0, end=255, min=0, max=255)) for k, v in (('red', 'FF0000'), ('green', '00FF00'), ('blue', '0000FF'))])), conversion=note, pixel_size_assumed=not known)), open(tmp + '/zarr.json', 'w'), indent=1)
     nw = int(os.environ.get('SLURM_CPUS_PER_TASK', 4)); T.sort(key=lambda t: (t[3], t[4], t[5]))
@@ -173,4 +175,7 @@ def main(n):
     os.rename(tmp, dst); os.replace(rep + '.part', rep); print(json.dumps({k: v for k, v in res.items() if k not in ('detail', 'sha256')}))
 
 
-if __name__ == '__main__': main(int(sys.argv[1]))
+if __name__ == '__main__':
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('row', type=int); p.add_argument('--settings', required=True, help='settings file of the dataset')
+    a = p.parse_args(); main(a.row, load(a.settings))

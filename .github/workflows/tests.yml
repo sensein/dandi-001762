@@ -16,3 +16,5 @@ jobs:
       - run: pip install 'dandi[zarr]==0.86.0'
       - run: python -W ignore -m unittest -v test_checksum
         working-directory: bids
+      - run: python -m unittest -v test_settings
+        working-directory: convert
