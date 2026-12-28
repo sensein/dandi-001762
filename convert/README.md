@@ -15,16 +15,18 @@
 pip install -r requirements.txt ./codec      # Python 3.12; OpenJPEG 2.5.4 on the PATH
 export STACK_DIR=/path/to/data
 python tables.py                             # once: info/manifest.tsv and info/images.tsv
-python slide.py 0                            # row 0 of info/manifest.tsv; 0 to 252 for all
+python slide.py 0 --settings ../settings/001762.json     # row 0 of info/manifest.tsv; 0 to 252 for all
 ```
 
 On a Slurm cluster, use an array job over the row numbers with 16 cores and 48 GB each; add the partition of your site. Very large dark-field files may need more memory: OpenJPEG takes about 35 GB for a tile above 1.2 gigapixels.
 
 ```bash
-sbatch --array=0-252 --cpus-per-task=16 --mem=48G --requeue --wrap 'OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python slide.py $SLURM_ARRAY_TASK_ID'
+sbatch --array=0-252 --cpus-per-task=16 --mem=48G --requeue --wrap 'OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python slide.py $SLURM_ARRAY_TASK_ID --settings ../settings/001762.json'
 ```
 
 A job that was stopped can start again: it keeps the finished shards. A store gets its final name only after all checks have run.
+
+**The pixel size is never guessed.** The script stops if a file states another size than the [settings](../settings/README.md), or none at all. For seven files of MR243 without a size, the settings give one, with the reason; these images are marked `pixel_size_assumed`.
 
 ## Checks, in `omezarr/checks/<slide>.json`
 
@@ -38,6 +40,7 @@ A job that was stopped can start again: it keeps the finished shards. A store ge
 |---|---|
 | `tables.py` | reads size, pixel size, compression and scanner facts from the files |
 | `slide.py` | conversion and check |
+| `settings.py`, `test_settings.py` | reads the settings file; stops if something is missing |
 | `j2kinfo.py` | reads the headers |
 | `jp2window.py`, `fastwin.py` | read a window without decoding a whole tile |
 | `quality.py` | quality measures |
