@@ -15,3 +15,4 @@ print('mask dice',2*(bm&m).sum()/(bm.sum()+m.sum())); print('tissue',np.unique(s
 for a in('CHARM','SARM'):
     for l in range(1,7):
         v=w(N+f'supplemental_{a}/{a}_{l}_in_NMT_v2.0_sym.nii.gz',f'{a}_{l}.nii.gz','genericLabel'); print(a,l,len(np.unique(v))-1,(v>0).sum())
+w(N+'supplemental_masks/NMT_v2.0_sym_cerebellum_mask.nii.gz','cerebellum.nii.gz','genericLabel')      # used by combine.py, poseg.py, res2d.py; was missing here
